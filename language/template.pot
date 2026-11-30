@@ -18,6 +18,10 @@ msgid "A graph's full name is its short name in this pattern:"
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php
+msgid "Affiliation, past or present: the same link as the person's dcterms:isPartOf."
+msgstr ""
+
+#: src/Dataset/DatasetSummary.php
 msgid "Anyone involved, whatever the role: creator for authors, artists, interviewers and other creators, contributor for every other role."
 msgstr ""
 
@@ -312,7 +316,7 @@ msgid "Organisations"
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php
-msgid "People with an ORCID iD"
+msgid "People with an ORCID iD, and their institutions"
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php
@@ -577,6 +581,10 @@ msgstr ""
 
 #: src/Dataset/DatasetSummary.php
 msgid "item → item set; item → media"
+msgstr ""
+
+#: src/Dataset/DatasetSummary.php
+msgid "person → organisation"
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php

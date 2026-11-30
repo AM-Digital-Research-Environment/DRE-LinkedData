@@ -375,6 +375,73 @@ test('a hidden Type of Resource gives no class', function (): void {
     assertNotContainsText('dcmitype/Text', projectedLines(7392, $source));
 });
 
+/**
+ * Labels and affiliations: a person affiliated to an organisation and to a
+ * project, an organisation, a project, and a language concept with its ISO
+ * code and a French alternative, a URI alternative and a blank one.
+ */
+function labelsSource(): FakeSource
+{
+    $source = rolesSource();
+    $source->propertyMap += [
+        30 => ['iri' => 'http://purl.org/dc/terms/alternative', 'term' => 'dcterms:alternative'],
+    ];
+    $row = static fn (int $id, int $template, int $class, string $title): array => [
+        'id' => $id, 'resource_type' => DRELinkedData\Projection\OmekaSource::ITEM, 'title' => $title,
+        'resource_class_id' => $class, 'resource_template_id' => $template, 'title_property_id' => null,
+        'created' => '2026-03-26 10:11:06', 'modified' => '2026-06-09 05:37:09',
+    ];
+    array_push($source->resourceRows, $row(152, 5, 41, 'Taiwo Shango'), $row(2391, 6, 5, 'Yoruba'));
+    $value = static fn (int $resource, int $property, ?string $text, ?int $link = null, ?int $class = null, ?string $lang = null, ?string $uri = null): array => [
+        'resource_id' => $resource, 'property_id' => $property, 'type' => $link !== null ? 'resource:item' : ($uri !== null ? 'uri' : 'literal'),
+        'lang' => $lang, 'value' => $text, 'uri' => $uri, 'value_resource_id' => $link,
+        'target_visible' => $link !== null ? 1 : 0, 'target_class_id' => $class,
+    ];
+    array_push(
+        $source->valueRows,
+        $value(149, 33, null, 150, 42),            // person → organisation: an affiliation
+        $value(149, 33, null, 152, 41),            // person → project: not one
+        $value(150, 1, 'Iwalewahaus'),
+        $value(152, 1, 'Taiwo Shango'),
+        $value(2391, 1, 'Yoruba'),
+        $value(2391, 30, 'yor'),
+        $value(2391, 30, 'Yorouba', null, null, 'fr'),
+        $value(2391, 30, 'ISO 639-3', null, null, null, 'https://iso639-3.sil.org/code/yor'),
+        $value(2391, 30, '  '),
+        $value(7392, 30, 'Beier, volume 8'),       // not a concept: no altLabel
+    );
+    return $source;
+}
+
+test('agents and projects are named with foaf:name; other records are not', function (): void {
+    $name = '<http://xmlns.com/foaf/0.1/name>';
+    assertContainsText(R . '149> ' . $name . ' "Ulli Beier" .', projectedLines(149, labelsSource()));
+    assertContainsText(R . '150> ' . $name . ' "Iwalewahaus" .', projectedLines(150, labelsSource()));
+    assertContainsText(R . '152> ' . $name . ' "Taiwo Shango" .', projectedLines(152, labelsSource()));
+    assertNotContainsText($name, projectedLines(7392, labelsSource()), 'a research item is not named');
+    assertNotContainsText($name, projectedLines(2391, labelsSource()), 'a concept is not named');
+    assertNotContainsText($name, projectedLines(151, labelsSource()), 'a place is not named');
+});
+
+test('a concept\'s literal alternative titles are its skos:altLabels', function (): void {
+    $nt = projectedLines(2391, labelsSource());
+    $alt = '<http://www.w3.org/2004/02/skos/core#altLabel>';
+    assertContainsText(R . '2391> ' . $alt . ' "yor" .', $nt);
+    assertContainsText(R . '2391> ' . $alt . ' "Yorouba"@fr .', $nt);
+    assertContainsText(R . '2391> <http://purl.org/dc/terms/alternative> "yor" .', $nt, 'the alternative title stays');
+    assertSameValue(2, substr_count($nt, $alt), 'not the URI, not the blank value');
+    assertNotContainsText($alt, projectedLines(7392, labelsSource()), 'only concepts get alternative labels');
+});
+
+test('a person\'s link to an organisation is also org:memberOf', function (): void {
+    $nt = projectedLines(149, labelsSource());
+    $memberOf = '<http://www.w3.org/ns/org#memberOf>';
+    assertContainsText(R . '149> <http://purl.org/dc/terms/isPartOf> ' . R . '150> .', $nt, 'the link itself stays');
+    assertContainsText(R . '149> ' . $memberOf . ' ' . R . '150> .', $nt);
+    assertNotContainsText($memberOf . ' ' . R . '152>', $nt, 'a project is not an organisation');
+    assertNotContainsText($memberOf, projectedLines(7392, labelsSource()), 'a research item is not a member');
+});
+
 test('a media with thumbnails states its medium thumbnail; one without states none', function (): void {
     $scan = projectedLines(8001);
     assertContainsText(R . '8001> <https://schema.org/thumbnailUrl> <' . FIXTURE_BASE . '/files/medium/a1b2c3.jpg> .', $scan);

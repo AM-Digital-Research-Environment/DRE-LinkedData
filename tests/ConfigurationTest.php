@@ -252,5 +252,9 @@ test('route extensions follow the formats, and the projection config has its new
     assertSameValue(Format::extensionPattern(), $routes['dre-linked-data-void']['options']['constraints']['format']);
     assertSameValue('slash', $routes['dre-linked-data-resource-slash']['options']['defaults']['action']);
     assertTrue(in_array('dcterms:identifier', $config['dre_linked_data']['projection']['literal_properties'], true));
+    $projection = $config['dre_linked_data']['projection'];
+    assertTrue(in_array('http://xmlns.com/foaf/0.1/Person', $projection['name_classes'], true));
+    assertSameValue(['dcterms:alternative'], $projection['concept_alt_labels']);
+    assertSameValue('http://www.w3.org/ns/org#memberOf', $projection['derived_links'][0]['predicate']);
     assertTrue(count($config['dre_linked_data']['dataset']['keywords']) >= 3, 'a few dataset keywords');
 });

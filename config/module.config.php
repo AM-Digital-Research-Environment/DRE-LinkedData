@@ -249,6 +249,40 @@ return [
                 ),
             ],
 
+            // foaf:name beside rdfs:label for resources of these classes: the
+            // name agent-aware clients ask for (FOAF, and the VoID's own
+            // publisher). Projects take it too, as FOAF has them named.
+            'name_classes' => [
+                'http://xmlns.com/foaf/0.1/Agent',
+                'http://xmlns.com/foaf/0.1/Person',
+                'http://xmlns.com/foaf/0.1/Organization',
+                'http://xmlns.com/foaf/0.1/Group',
+                'http://xmlns.com/foaf/0.1/Project',
+                'http://purl.org/cerif/frapo/ResearchGroup',
+            ],
+
+            // Literal values of these properties on a skos:Concept are also
+            // its skos:altLabel, with their language tag: the long title of a
+            // licence, the ISO 639-3 code of a language (until the codes are
+            // clean enough to be skos:notation; see MongoDB2OmekaS#22), and
+            // the LCSH heading once subjects move to Wikidata.
+            'concept_alt_labels' => ['dcterms:alternative'],
+
+            // A link restated under a more specific predicate when the subject
+            // and the linked resource have the classes named. The link itself
+            // stays. A person's dcterms:isPartOf an organisation is their
+            // affiliation, past or present (the data carries no dates), which
+            // org:memberOf says without implying it is current, as
+            // schema:affiliation would.
+            'derived_links' => [
+                [
+                    'property' => 'dcterms:isPartOf',
+                    'subject_classes' => ['http://xmlns.com/foaf/0.1/Person'],
+                    'target_classes' => ['http://xmlns.com/foaf/0.1/Organization'],
+                    'predicate' => 'http://www.w3.org/ns/org#memberOf',
+                ],
+            ],
+
             // Literals published as xsd:decimal when they are plain decimals.
             'decimal_properties' => ['geo:lat', 'geo:long'],
 

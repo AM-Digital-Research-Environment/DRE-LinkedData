@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Names and alternative labels the usual queries ask for** (#17):
+  - `foaf:name` beside `rdfs:label` on persons, organisations, groups, research sections and
+    projects (`projection.name_classes`). The published graph had none, for about 3,500
+    agents and projects;
+  - `skos:altLabel` on a concept for each literal `dcterms:alternative`, with its language
+    tag: 267 concepts have one, among them the 29 languages' ISO 639-3 codes and the
+    licences' long titles (`projection.concept_alt_labels`);
+  - `org:memberOf` beside a person's `dcterms:isPartOf` an organisation, for the 1,542
+    affiliations. The W3C Organization Ontology's term says "is or was a member" without
+    implying the link is current, as `schema:affiliation` would; the data has no dates.
+    Configurable as `projection.derived_links`. The `org:` prefix is now declared.
+
 ### Changed
 
 - **On a phone, the SPARQL form is no longer below two dozen table rows.** The block now

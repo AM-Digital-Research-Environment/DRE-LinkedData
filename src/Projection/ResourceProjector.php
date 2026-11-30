@@ -34,9 +34,12 @@ use DRELinkedData\Rdf\Vocab;
  *     plus its label when it has one; a URI that is not an authority
  *     identity is kept as a link with rdfs:seeAlso.
  *   • Resource classes can be replaced (fabio:AuthorityFile → skos:Concept);
- *     a concept gets skos:prefLabel and skos:inScheme its item sets, which
- *     are typed skos:ConceptScheme, and an item with no class at all gets a
- *     fallback (schema:CreativeWork).
+ *     a concept gets skos:prefLabel, skos:altLabel from its alternative
+ *     titles and skos:inScheme its item sets, which are typed
+ *     skos:ConceptScheme, and an item with no class at all gets a fallback
+ *     (schema:CreativeWork).
+ *   • Agents and projects are also foaf:name; a person's link to an
+ *     organisation is also org:memberOf (configured as derived links).
  *   • Items on a configured template get its classes (research items:
  *     dre:ResearchItem), and a finer class from a linked value where one is
  *     mapped (their Type of Resource → a DCMI Type).
@@ -106,6 +109,15 @@ final class ResourceProjector
 
     private readonly ?Iri $contributorPredicate;
 
+    /** @var array<string,true> class IRIs whose resources get foaf:name */
+    private readonly array $nameClasses;
+
+    /** @var array<string,true> terms whose literals are a concept's skos:altLabel */
+    private readonly array $conceptAltLabels;
+
+    /** @var array<string,list<array{subject:array<string,true>,target:array<string,true>,predicate:Iri}>> by term */
+    private readonly array $derivedLinks;
+
     /**
      * @param array<string,mixed> $config the 'projection' config block
      */
@@ -143,6 +155,21 @@ final class ResourceProjector
         $contributor = (string) ($roles['contributor_predicate'] ?? '');
         $this->creatorPredicate = Iri::isAbsolute($creator) ? new Iri($creator) : null;
         $this->contributorPredicate = Iri::isAbsolute($contributor) ? new Iri($contributor) : null;
+        $this->nameClasses = array_fill_keys(array_map('strval', (array) ($config['name_classes'] ?? [])), true);
+        $this->conceptAltLabels = array_fill_keys(array_map('strval', (array) ($config['concept_alt_labels'] ?? [])), true);
+        $derived = [];
+        foreach ((array) ($config['derived_links'] ?? []) as $rule) {
+            $predicate = (string) ($rule['predicate'] ?? '');
+            if (!is_array($rule) || !Iri::isAbsolute($predicate) || !isset($rule['property'])) {
+                continue;
+            }
+            $derived[(string) $rule['property']][] = [
+                'subject' => array_fill_keys(array_map('strval', (array) ($rule['subject_classes'] ?? [])), true),
+                'target' => array_fill_keys(array_map('strval', (array) ($rule['target_classes'] ?? [])), true),
+                'predicate' => new Iri($predicate),
+            ];
+        }
+        $this->derivedLinks = $derived;
         $concept = Vocab::SKOS . 'Concept';
         $this->conceptClasses = array_values(array_unique(array_merge(
             [$concept],
@@ -306,11 +333,13 @@ final class ResourceProjector
         foreach ($classIris as $class) {
             $triples->add($subject, $type, new Iri($class));
         }
+        $isConcept = in_array(Vocab::SKOS . 'Concept', $classIris, true);
         $this->addLabels(
             $triples,
             $subject,
             $this->title($row, $values, $properties),
-            in_array(Vocab::SKOS . 'Concept', $classIris, true) ? $itemSetIds : null
+            $isConcept ? $itemSetIds : null,
+            array_intersect_key($this->nameClasses, array_flip($classIris)) !== []
         );
 
         $links = [];
@@ -335,6 +364,12 @@ final class ResourceProjector
                 $links[] = $link;
             }
             $roles[] = [$property['iri'], $value];
+            if ($isConcept && isset($this->conceptAltLabels[$term])) {
+                $this->addAltLabel($triples, $subject, $value);
+            }
+            if (isset($this->derivedLinks[$term])) {
+                $this->addDerivedLinks($triples, $subject, $this->derivedLinks[$term], $classIris, $value, $classes);
+            }
         }
         $this->addLists($triples, $subject, $lists);
         // After the lists, so a person both in bibo:authorList and marcrel:aut
@@ -431,15 +466,18 @@ final class ResourceProjector
     }
 
     /**
-     * rdfs:label, and for a concept skos:prefLabel and skos:inScheme its
-     * item sets.
+     * rdfs:label, foaf:name for an agent or a project, and for a concept
+     * skos:prefLabel and skos:inScheme its item sets.
      *
      * @param int[]|null $schemeIds the concept's item sets; null when it is not a concept
      */
-    private function addLabels(TripleSet $triples, Iri $subject, string $title, ?array $schemeIds): void
+    private function addLabels(TripleSet $triples, Iri $subject, string $title, ?array $schemeIds, bool $named = false): void
     {
         if ($title !== '') {
             $triples->add($subject, Vocab::iri(Vocab::RDFS, 'label'), new Literal($title));
+            if ($named) {
+                $triples->add($subject, Vocab::iri(Vocab::FOAF, 'name'), new Literal($title));
+            }
         }
         if ($schemeIds === null) {
             return;
@@ -449,6 +487,50 @@ final class ResourceProjector
         }
         foreach ($schemeIds as $schemeId) {
             $triples->add($subject, Vocab::iri(Vocab::SKOS, 'inScheme'), $this->uris->resource($schemeId));
+        }
+    }
+
+    /**
+     * A concept's alternative title as its skos:altLabel: a literal only, with
+     * its language tag; a link or a URI is not a label.
+     *
+     * @param array<string,mixed> $value
+     */
+    private function addAltLabel(TripleSet $triples, Iri $subject, array $value): void
+    {
+        if ($value['value_resource_id'] !== null || trim((string) ($value['uri'] ?? '')) !== '' || (string) $value['type'] !== 'literal') {
+            return;
+        }
+        $label = self::literal('literal', (string) ($value['value'] ?? ''), $value['lang'] ?? null);
+        if ($label !== null) {
+            $triples->add($subject, Vocab::iri(Vocab::SKOS, 'altLabel'), $label);
+        }
+    }
+
+    /**
+     * A link to a visible resource, restated under each derived predicate
+     * whose subject and target classes it matches.
+     *
+     * @param list<array{subject:array<string,true>,target:array<string,true>,predicate:Iri}> $rules
+     * @param string[] $classIris the subject's published classes
+     * @param array<string,mixed> $value
+     * @param array<int,string> $classes the batch's resource classes, by id
+     */
+    private function addDerivedLinks(TripleSet $triples, Iri $subject, array $rules, array $classIris, array $value, array $classes): void
+    {
+        if ($value['value_resource_id'] === null || (int) $value['target_visible'] !== 1) {
+            return;
+        }
+        $targetClassId = $value['target_class_id'] ?? null;
+        $targetClass = $targetClassId !== null ? ($classes[(int) $targetClassId] ?? null) : null;
+        if ($targetClass === null) {
+            return;
+        }
+        $subjectClasses = array_flip($classIris);
+        foreach ($rules as $rule) {
+            if (isset($rule['target'][$targetClass]) && array_intersect_key($rule['subject'], $subjectClasses) !== []) {
+                $triples->add($subject, $rule['predicate'], $this->uris->resource((int) $value['value_resource_id']));
+            }
         }
     }
 

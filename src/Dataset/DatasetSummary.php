@@ -127,6 +127,11 @@ final class DatasetSummary
             'meaning' => 'The record\'s immediate whole.', // @translate
         ],
         [
+            'predicate' => 'org:memberOf',
+            'links' => 'person → organisation', // @translate
+            'meaning' => 'Affiliation, past or present: the same link as the person\'s dcterms:isPartOf.', // @translate
+        ],
+        [
             'predicate' => 'dcterms:subject',
             'links' => 'record → concept, person, organisation or place', // @translate
             'meaning' => 'What the record is about.', // @translate
@@ -442,19 +447,23 @@ final class DatasetSummary
                 SPARQL,
         ],
         [
-            'label' => 'People with an ORCID iD', // @translate
+            'label' => 'People with an ORCID iD, and their institutions', // @translate
             'query' => <<<'SPARQL'
                 PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+                PREFIX org: <http://www.w3.org/ns/org#>
                 PREFIX owl: <http://www.w3.org/2002/07/owl#>
-                PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
+                # org:memberOf is an affiliation, past or present.
                 SELECT ?person ?name ?orcid
+                  (GROUP_CONCAT(DISTINCT ?institution; separator=" · ") AS ?institutions)
                 WHERE {
                   ?person a foaf:Person ;
-                    rdfs:label ?name ;
+                    foaf:name ?name ;
                     owl:sameAs ?orcid .
                   FILTER(STRSTARTS(STR(?orcid), "https://orcid.org/"))
+                  OPTIONAL { ?person org:memberOf/foaf:name ?institution }
                 }
+                GROUP BY ?person ?name ?orcid
                 ORDER BY ?name
                 LIMIT 100
                 SPARQL,

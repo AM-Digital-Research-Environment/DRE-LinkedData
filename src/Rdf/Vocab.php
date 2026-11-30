@@ -25,6 +25,7 @@ final class Vocab
     public const IANA_MEDIA = 'http://www.iana.org/assignments/media-types/';
     public const VCARD = 'http://www.w3.org/2006/vcard/ns#';
     public const SPDX = 'http://spdx.org/rdf/terms#';
+    public const ORG = 'http://www.w3.org/ns/org#';
 
     public const RDF_TYPE = self::RDF . 'type';
 
@@ -44,6 +45,7 @@ final class Vocab
         'formats' => self::FORMATS,
         'vcard' => self::VCARD,
         'spdx' => self::SPDX,
+        'org' => self::ORG,
     ];
 
     public static function iri(string $namespace, string $localName): Iri

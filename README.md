@@ -111,12 +111,13 @@ modification date.
 |---|---|---|
 | Subject and link IRIs | `/api/items/{id}` | `/resource/{id}` |
 | Omeka bookkeeping (`o:owner`, `o:resource_template`, `o:is_public`, …) | included | dropped |
-| Title | `o:title` | `rdfs:label` (plus the original property), from public values only |
+| Title | `o:title` | `rdfs:label` (plus the original property), from public values only; also `foaf:name` for persons, organisations, groups, research sections and projects |
 | Wikidata / GND / LCSH identifiers | `dcterms:identifier` holding the URI | `dcterms:identifier` as a string (its range is `rdfs:Literal`), plus `owl:sameAs` / `skos:exactMatch` |
 | Other URIs in `dcterms:identifier` (YouTube playlists, GEPRIS) | `dcterms:identifier` holding the URI | `dcterms:identifier` as a string, plus `rdfs:seeAlso` the URI |
 | Item-set membership | `o:item_set` | `schema:isPartOf` |
 | Media | `o:media` | `schema:associatedMedia`; the media states `schema:contentUrl`, `schema:thumbnailUrl`, `schema:encodingFormat` and the work it encodes |
-| Authority Resources | `fabio:AuthorityFile` | `skos:Concept`, with `skos:prefLabel` and `skos:inScheme` (its item sets, which are typed `skos:ConceptScheme`) |
+| Authority Resources | `fabio:AuthorityFile` | `skos:Concept`, with `skos:prefLabel`, `skos:altLabel` (each literal `dcterms:alternative`) and `skos:inScheme` (its item sets, which are typed `skos:ConceptScheme`) |
+| A person's institution (`dcterms:isPartOf` an organisation) | `dcterms:isPartOf` | `dcterms:isPartOf`, plus `org:memberOf` |
 | Items with no class | no `rdf:type` | `schema:CreativeWork` |
 | Research items (template 10) | no `rdf:type` | `schema:CreativeWork`, `dre:ResearchItem` and the DCMI Type of their Type of Resource (`dctype:Text`, `dctype:Sound`, …) |
 | Role links (`marcrel:aut`, `marcrel:rtm`, `marcrel:spn`, … to a person or organisation) | one value per role | the role, plus `dcterms:creator` (creator roles) or `dcterms:contributor` (every other role) |
@@ -128,7 +129,17 @@ modification date.
 the resource template's title property, or of `dcterms:title` when the template sets none,
 which is the rule Omeka applies to fill its `resource.title` column. That column itself is
 never used: Omeka fills it from the first title value even when the value is private. A
-resource with no public title gets no label.
+resource with no public title gets no label. Persons, organisations, groups, research
+sections and projects state the same title as `foaf:name` too, the name FOAF-aware clients
+ask for (`projection.name_classes`). A concept's literal alternative titles are its
+`skos:altLabel`s, with their language tags: a licence's long title, a language's ISO 639-3
+code (`projection.concept_alt_labels`).
+
+**Affiliations.** A person's `dcterms:isPartOf` an organisation is their institution, past or
+present: the data carries no dates. It is also stated as `org:memberOf` (W3C Organization
+Ontology), which makes no claim that the membership is current, where `schema:affiliation`
+would. Configured as `projection.derived_links`: a property, the subject and target classes,
+and the predicate to add.
 
 **Identifiers.** `dcterms:identifier` has a literal range, so a URI stored there is published
 as a string, and its label beside it when it has one (`"GND 124120881"`, `"sh85149367"`).
@@ -221,6 +232,7 @@ The links between records, all to other `/resource/{id}` IRIs:
 | `marcrel:*` (54 roles on research items: `aut`, `rtm`, `ivr`, `spn`, …) | record → person or organisation, the precise role |
 | `bibo:authorList`, `bibo:editorList` | publication → ordered list of persons |
 | `dcterms:isPartOf` | research item → project; project → research section; publication → journal, book or series; place → country; person → institution |
+| `org:memberOf` | person → institution, the affiliation (also `dcterms:isPartOf`) |
 | `dcterms:subject` | record → concept, or the person, organisation or place it is about |
 | `dcterms:spatial`, `dcterms:provenance` | record → place of origin; research item → where it is held |
 | `frapo:isFundedBy` | record or project → funder |
@@ -383,7 +395,7 @@ Add **Linked open data** to a site page (a "Data access" page, say). It shows:
   project and who worked on them, projects by research section, records about a subject,
   subjects that occur together, places of origin with coordinates, where research items are
   held, research items by type, publications with their authors, Wikidata matches by class,
-  people with an ORCID iD, the named graphs, …), a query editor, and the results as a
+  people with an ORCID iD and their institutions, the named graphs, …), a query editor, and the results as a
   table, with CSV and JSON downloads;
 - how the data is modelled: the kinds of record with their classes and named graphs, and
   the predicates that link them (in a narrow column, each row is stacked so a long CURIE
