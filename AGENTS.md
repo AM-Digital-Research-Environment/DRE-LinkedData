@@ -10,10 +10,12 @@ the module publishes.
 DRE Linked Data, the Omeka S 4.2.1 module that publishes AMIRA, the Africa
 Multiple research-data platform, as Linked Open Data: `/resource/{id}` URIs with
 content negotiation, a clean RDF projection with identity links to the
-authorities, a gzipped N-Triples dump, a VoID/DCAT description and a "Linked
-open data" page block. PHP (`Module.php`, `src/`, `config/`, `view/`), one
-stylesheet and one vanilla script in `asset/`, no build step. PHP >= 8.2;
-production runs 8.5. Not yet deployed.
+authorities, gzipped N-Triples and N-Quads dumps (the latter with one named
+graph per kind of record), a VoID/DCAT description and a "Linked open data"
+page block. PHP (`Module.php`, `src/`, `config/`, `view/`), one stylesheet and
+one vanilla script in `asset/`, no build step. PHP >= 8.2; production runs
+8.5. In production on AMIRA since 0.8.0: a change to the RDF changes what the
+public endpoint and the dumps serve.
 
 It sits beside DRE-theme, DRE Search, DRE Visualizations and DRE SEO. The page
 block consumes the theme's design tokens by name: read DRE-theme's `DESIGN.md`

@@ -56,6 +56,9 @@ All notable changes to this project are documented here. The format follows
   `X-Forwarded-Proto`, or on an internal call, it could state an `http://` or internal
   address beside canonical IRIs everywhere else. It is now `{base}/s/{site}`, from
   `UriScheme::siteHome()` (#14).
+- **The descriptions name the N-Quads dump.** `AGENTS.md`, `composer.json` and `module.ini`
+  named the N-Triples dump only, and `AGENTS.md` still said the module was not deployed
+  (#22).
 - **The "Publications and their authors" example runs on any instance.** It selected on
   AMIRA's host and publications item set (`<https://data.africamultiple.uni-bayreuth.de/resource/29918>`),
   so on a staging host or a mirror it returned nothing. It now reads the publications'
