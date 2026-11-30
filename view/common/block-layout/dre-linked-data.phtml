@@ -127,7 +127,8 @@ $stats = [
             <?php if ($summary['available']): ?>
             <p class="dre-ld__text"><?php echo $escape($translate('The complete public graph as gzipped N-Triples, ready to load into a triplestore such as Apache Jena Fuseki.')); ?></p>
             <p class="dre-ld__actions">
-                <a class="button dre-ld__button" href="<?php echo $escapeAttr($summary['dumpUrl']); ?>" download>
+                <?php // data-print: the theme's print sheet hides .button, but this one is content, the dump's address. ?>
+                <a class="button dre-ld__button" href="<?php echo $escapeAttr($summary['dumpUrl']); ?>" download data-print>
                     <?php echo $escape($translate('Download N-Triples')); ?>
                     <span class="dre-ld__button-meta"><?php echo $escape('.nt.gz · ' . $bytes((int) $summary['bytes'])); ?></span>
                 </a>
@@ -141,7 +142,7 @@ $stats = [
             <?php if ($summary['nquads']): ?>
             <p class="dre-ld__text"><?php echo $escape($translate('The same statements as N-Quads, with each kind of record (research items, publications, persons, places, …) in a named graph of its own:')); ?></p>
             <p class="dre-ld__actions">
-                <a class="btn--secondary dre-ld__button" href="<?php echo $escapeAttr($summary['nquads']['url']); ?>" download>
+                <a class="btn--secondary dre-ld__button" href="<?php echo $escapeAttr($summary['nquads']['url']); ?>" download data-print>
                     <?php echo $escape($translate('Download N-Quads')); ?>
                     <span class="dre-ld__button-meta"><?php echo $escape('.nq.gz · ' . $bytes((int) $summary['nquads']['bytes'])); ?></span>
                 </a>

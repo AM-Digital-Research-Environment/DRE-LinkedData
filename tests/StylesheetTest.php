@@ -35,6 +35,32 @@ test('the stale-dump notice is drawn from the theme\'s warning tokens', function
     assertTrue(preg_match('/\.dre-ld__notice--stale\s*\{([^}]*)\}/', $css, $rule) === 1, 'no .dre-ld__notice--stale rule');
     assertContainsText('var(--warning-bg,', $rule[1]);
     assertContainsText('var(--warning,', $rule[1]);
+    // The theme's Complete-frame Rule: one even frame, never a side stripe.
+    assertNotContainsText('border-inline-start', $rule[1]);
+    assertNotContainsText('border-left', $rule[1]);
+});
+
+test('every mask icon keeps a colour in forced-colours mode', function (): void {
+    $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(dirname(__DIR__) . '/asset/css/dre-linked-data.css'));
+    preg_match_all('/([^{}]+)\{[^{}]*(?<![a-z-])mask\s*:[^{}]*\}/', $css, $masked);
+    assertTrue($masked[1] !== [], 'the stylesheet draws at least one mask icon (the vocabulary chevron)');
+    $forced = strstr($css, '@media (forced-colors: active)');
+    assertTrue($forced !== false, 'no forced-colors rule');
+    foreach ($masked[1] as $selector) {
+        $selector = trim($selector);
+        assertContainsText($selector, (string) $forced, "{$selector} draws a mask icon with no forced-colors rule");
+    }
+    assertContainsText('background-color: CanvasText', (string) $forced);
+    assertContainsText('forced-color-adjust: preserve-parent-color', (string) $forced);
+});
+
+test('both dump links print, so neither checksum is left without its file', function (): void {
+    $template = (string) file_get_contents(dirname(__DIR__) . '/view/common/block-layout/dre-linked-data.phtml');
+    preg_match_all('/<a [^\n]*\bdownload\b[^\n]*/', $template, $links);
+    assertSameValue(2, count($links[0]));
+    foreach ($links[0] as $link) {
+        assertContainsText('data-print', $link);
+    }
 });
 
 /*

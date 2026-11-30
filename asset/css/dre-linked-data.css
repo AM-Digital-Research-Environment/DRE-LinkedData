@@ -122,11 +122,11 @@
 /* After a dump, when the data has changed since: a warning, from the theme's
    status tokens, so it does not read as the neutral notice above. Not an
    error: every resource URI already serves the current data. The text keeps
-   --ink; the warning hue marks only the surface and its edge. */
+   --ink; the warning hue marks only the surface and its complete frame (the
+   theme's Complete-frame Rule: no side stripe). */
 .dre-ld__notice--stale {
     background: var(--warning-bg, #ffeec5);
     border-color: var(--warning, #c87600);
-    border-inline-start-width: var(--space-1, 0.25rem);
 }
 
 /* ── Panels ────────────────────────────────────────────────────────────── */
@@ -531,6 +531,26 @@
     transform: rotate(180deg);
 }
 
+/* Forced colours (Windows High Contrast) drop the token background a mask
+   icon is painted with, and the chevron with it. The theme's rule for mask
+   icons (DESIGN-INTEGRATION.md, "Focus and forced colours"): the system text
+   colour, or the colour forced onto the summary where the engine can say. */
+@media (forced-colors: active) {
+    .dre-ld__vocabularies > summary::after,
+    .dre-ld__vocabularies > summary:hover::after {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
+
+    @supports (forced-color-adjust: preserve-parent-color) {
+        .dre-ld__vocabularies > summary::after,
+        .dre-ld__vocabularies > summary:hover::after {
+            forced-color-adjust: preserve-parent-color;
+            background-color: currentColor;
+        }
+    }
+}
+
 .dre-ld__vocabulary-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -570,7 +590,8 @@
 }
 
 /* Print the results, not the controls (the theme's print sheet already hides
-   buttons and fields), and print all of them. */
+   buttons and fields), and print all of them. The two dump links carry
+   `data-print`: they are content, the dump's address beside its checksum. */
 @media print {
     .dre-ld__query,
     .dre-ld__loading {

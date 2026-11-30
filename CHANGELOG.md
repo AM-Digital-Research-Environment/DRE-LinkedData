@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows
   named graph, `GRAPH <{base}/linked-data/void#graph-publications>`, whose name is filled in
   from the base URI when the page is built; an example naming a graph the instance does not
   configure is left out (#16).
+- **Three departures from the theme's design contract** (#15):
+  - the out-of-date notice loses its thick side stripe: the warning background and its full
+    1px warning frame carry the state, as the theme's Complete-frame Rule asks;
+  - the chevron of "Vocabularies used" stays visible in Windows High Contrast, with the
+    theme's forced-colours rule for mask icons (`CanvasText`, or the summary's forced colour
+    where `preserve-parent-color` is supported);
+  - both dump links print, with their address: the theme's print sheet hid the N-Triples
+    button but not the N-Quads one, which left the N-Triples checksum orphaned on paper.
 
 ## [0.8.1] - 2026-11-25
 
