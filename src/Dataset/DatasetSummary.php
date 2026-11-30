@@ -251,6 +251,26 @@ final class DatasetSummary
                 SPARQL,
         ],
         [
+            'label' => 'Projects running in a given year', // @translate
+            'query' => <<<'SPARQL'
+                PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+                PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+                PREFIX schema: <https://schema.org/>
+
+                # A project's funding period, as start and end dates at their
+                # own precision (a year, a month or a day). Change the year.
+                SELECT ?project ?title ?start ?end
+                WHERE {
+                  ?project a foaf:Project ;
+                    rdfs:label ?title ;
+                    schema:startDate ?start ;
+                    schema:endDate ?end .
+                  FILTER(STR(?start) <= "2022-12-31" && STR(?end) >= "2022")
+                }
+                ORDER BY ?start ?title
+                SPARQL,
+        ],
+        [
             'label' => 'Everyone who worked on a project\'s records', // @translate
             'query' => <<<'SPARQL'
                 PREFIX dcterms: <http://purl.org/dc/terms/>

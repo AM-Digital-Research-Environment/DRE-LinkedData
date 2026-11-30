@@ -360,6 +360,10 @@ msgid "Projects by research section, with their investigators"
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php
+msgid "Projects running in a given year"
+msgstr ""
+
+#: src/Dataset/DatasetSummary.php
 msgid "Publications"
 msgstr ""
 

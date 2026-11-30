@@ -19,6 +19,15 @@ All notable changes to this project are documented here. The format follows
     affiliations. The W3C Organization Ontology's term says "is or was a member" without
     implying the link is current, as `schema:affiliation` would; the data has no dates.
     Configurable as `projection.derived_links`. The `org:` prefix is now declared.
+- **Date intervals are typed, and a project's period is queryable** (#18). An interval of two
+  calendar dates (`1950-01-01/1962-01-01`, `2019/2025`) is typed as EDTF
+  (`http://id.loc.gov/datatypes/edtf/EDTF`), which it is at level 0, instead of a plain
+  string: about 720 values of `dcterms:created`, `dcterms:issued` and `dcterms:temporal`. The
+  lexical form is unchanged; an interval with a time or an open end stays plain. Projects and
+  research sections, whose `dcterms:temporal` is the funding period, also state
+  `schema:startDate` and `schema:endDate` at the precision of each side, so a query can filter
+  and sort by them (`projection.interval_bounds`). A new example query, "Projects running in
+  a given year", uses them.
 
 ### Changed
 

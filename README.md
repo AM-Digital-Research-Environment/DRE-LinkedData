@@ -149,8 +149,14 @@ and any other URI `rdfs:seeAlso`.
 **Values.** Language tags are kept when they are well-formed. Numeric Data Types values
 are typed at their stored precision: `xsd:gYear`, `gYearMonth`, `date`, `dateTime`,
 `integer` or `duration`, and only when they are real calendar values (`2021-02-31` stays a
-plain literal). Intervals (`numeric:interval`, `1975-03/1980`) have no XSD type and are
-published as plain literals, whole. `geo:lat` and `geo:long` are `xsd:decimal` when they are
+plain literal). Intervals (`numeric:interval`, `1975-03/1980`) have no XSD type: an
+interval of two calendar dates is EDTF level 0 and is typed
+`<http://id.loc.gov/datatypes/edtf/EDTF>`, with its stored lexical form, and anything else
+(a time, an open end) stays a plain literal. An EDTF literal is not comparable in SPARQL, so
+the period of a project or a research section (`dcterms:temporal`) also gives
+`schema:startDate` and `schema:endDate`, each typed at its own precision
+(`projection.interval_bounds`). A record's `dcterms:created` range keeps the literal alone:
+its bounds would need a node of their own. `geo:lat` and `geo:long` are `xsd:decimal` when they are
 numbers.
 
 **Visibility.** A resource is published when it is public, and a media only when its item
@@ -390,9 +396,9 @@ Add **Linked open data** to a site page (a "Data access" page, say). It shows:
 - the download, with its checksum, and the N-Quads download beside it;
 - the VoID links;
 - how resource URIs work, with a worked example and a `curl` line;
-- with a SPARQL endpoint configured, a query form: the endpoint, sixteen example queries
+- with a SPARQL endpoint configured, a query form: the endpoint, seventeen example queries
   that follow the links (everything linked to a person whatever the role, the records of a
-  project and who worked on them, projects by research section, records about a subject,
+  project and who worked on them, projects running in a given year, projects by research section, records about a subject,
   subjects that occur together, places of origin with coordinates, where research items are
   held, research items by type, publications with their authors, Wikidata matches by class,
   people with an ORCID iD and their institutions, the named graphs, …), a query editor, and the results as a

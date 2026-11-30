@@ -26,6 +26,8 @@ final class Vocab
     public const VCARD = 'http://www.w3.org/2006/vcard/ns#';
     public const SPDX = 'http://spdx.org/rdf/terms#';
     public const ORG = 'http://www.w3.org/ns/org#';
+    /** The Library of Congress's EDTF datatype (Extended Date/Time Format, ISO 8601-2). */
+    public const EDTF = 'http://id.loc.gov/datatypes/edtf/EDTF';
 
     public const RDF_TYPE = self::RDF . 'type';
 

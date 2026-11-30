@@ -283,6 +283,23 @@ return [
                 ],
             ],
 
+            // Bounds a query can compare. An interval value (`2019/2025`) of
+            // these properties on a resource of these classes also gives
+            // `start` and `end`, each typed at its own precision (xsd:gYear,
+            // gYearMonth, date). The interval itself stays, typed EDTF. A
+            // project's or a research section's dcterms:temporal is its
+            // funding period; a record's dcterms:created range would need a
+            // node of its own and is left as the EDTF literal.
+            'interval_bounds' => [
+                'properties' => ['dcterms:temporal'],
+                'classes' => [
+                    'http://xmlns.com/foaf/0.1/Project',
+                    'http://purl.org/cerif/frapo/ResearchGroup',
+                ],
+                'start' => 'https://schema.org/startDate',
+                'end' => 'https://schema.org/endDate',
+            ],
+
             // Literals published as xsd:decimal when they are plain decimals.
             'decimal_properties' => ['geo:lat', 'geo:long'],
 

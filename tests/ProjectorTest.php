@@ -277,10 +277,57 @@ test('impossible calendar dates are not typed; leap days are', function (): void
     assertSameValue(null, ResourceProjector::literal('numeric:timestamp', '1900-02-29')->datatype);
 });
 
-test('numeric intervals are plain literals', function (): void {
-    assertContainsText('<http://purl.org/dc/terms/created> "1975-03/1980" .', projectedLines(7400));
+test('numeric intervals of calendar dates are typed EDTF, keeping their lexical form', function (): void {
+    $edtf = 'http://id.loc.gov/datatypes/edtf/EDTF';
+    assertContainsText('<http://purl.org/dc/terms/created> "1975-03/1980"^^<' . $edtf . '> .', projectedLines(7400));
     $literal = ResourceProjector::literal('numeric:interval', ' 1975-03-12/1980 ', 'en');
-    assertSameValue(['1975-03-12/1980', null, null], [$literal->value, $literal->language, $literal->datatype]);
+    assertSameValue(['1975-03-12/1980', null, $edtf], [$literal->value, $literal->language, $literal->datatype]);
+    assertSameValue($edtf, ResourceProjector::literal('numeric:interval', '1950-01-01/1962-01-01')->datatype);
+    // Not EDTF level 0: a time, an impossible date, an open end, a five-digit or negative year.
+    foreach (['1975-03-12T10:30/1980', '2021-02-31/2022', '2019/..', '12000/12001', '-0500/-0400', '1975'] as $value) {
+        $literal = ResourceProjector::literal('numeric:interval', $value);
+        assertSameValue([$value, null], [$literal->value, $literal->datatype], $value);
+    }
+});
+
+/** A project and a research section with their periods, and a research item with one. */
+function periodSource(): FakeSource
+{
+    $source = labelsSource();
+    $source->propertyMap += [
+        40 => ['iri' => 'http://purl.org/dc/terms/temporal', 'term' => 'dcterms:temporal'],
+    ];
+    $source->classMap += [44 => 'http://purl.org/cerif/frapo/ResearchGroup'];
+    $source->resourceRows[] = [
+        'id' => 153, 'resource_type' => DRELinkedData\Projection\OmekaSource::ITEM, 'title' => 'Arts and Aesthetics',
+        'resource_class_id' => 44, 'resource_template_id' => 7, 'title_property_id' => null,
+        'created' => '2026-03-26 10:11:06', 'modified' => '2026-06-09 05:37:09',
+    ];
+    $value = static fn (int $resource, string $type, string $text): array => [
+        'resource_id' => $resource, 'property_id' => 40, 'type' => $type, 'lang' => null, 'value' => $text,
+        'uri' => null, 'value_resource_id' => null, 'target_visible' => 0, 'target_class_id' => null,
+    ];
+    array_push(
+        $source->valueRows,
+        $value(152, 'numeric:interval', '2021-10-01/2023-10'),
+        $value(153, 'numeric:interval', '2019/..'),
+        $value(7392, 'numeric:interval', '1950/1962'),
+        $value(152, 'literal', '2010/2012'),
+    );
+    return $source;
+}
+
+test('a project\'s or a section\'s period also gives comparable start and end dates', function (): void {
+    $xsd = 'http://www.w3.org/2001/XMLSchema#';
+    $project = projectedLines(152, periodSource());
+    assertContainsText(R . '152> <http://purl.org/dc/terms/temporal> "2021-10-01/2023-10"^^<http://id.loc.gov/datatypes/edtf/EDTF> .', $project, 'the interval stays');
+    assertContainsText(R . '152> <https://schema.org/startDate> "2021-10-01"^^<' . $xsd . 'date> .', $project);
+    assertContainsText(R . '152> <https://schema.org/endDate> "2023-10"^^<' . $xsd . 'gYearMonth> .', $project);
+    assertSameValue(1, substr_count($project, '<https://schema.org/startDate>'), 'a plain literal value gives no bounds');
+    $section = projectedLines(153, periodSource());
+    assertContainsText(R . '153> <https://schema.org/startDate> "2019"^^<' . $xsd . 'gYear> .', $section);
+    assertNotContainsText('endDate', $section, 'an open end is left out');
+    assertNotContainsText('startDate', projectedLines(7392, periodSource()), 'a research item keeps its interval whole');
 });
 
 /**

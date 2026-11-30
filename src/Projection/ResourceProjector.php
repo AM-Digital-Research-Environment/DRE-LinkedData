@@ -26,7 +26,9 @@ use DRELinkedData\Rdf\Vocab;
  *   • Literals carry their language tag, and Numeric Data Types values become
  *     xsd:gYear / gYearMonth / date / dateTime / integer / duration (only when
  *     they are real calendar values: 2021-02-31 stays a plain literal).
- *     Intervals (`1975-03/1980`) have no XSD type and stay plain literals.
+ *     Intervals (`1975-03/1980`) have no XSD type: they are typed EDTF, and
+ *     on a project or a research section the period also gives
+ *     schema:startDate / schema:endDate, which a query can compare.
  *   • Authority identifiers also yield owl:sameAs / skos:exactMatch links
  *     ({@see IdentityLinks}); a DOI is published bare, as bibo:doi expects,
  *     with a schema:sameAs link to its https://doi.org/ IRI. Properties whose
@@ -118,6 +120,9 @@ final class ResourceProjector
     /** @var array<string,list<array{subject:array<string,true>,target:array<string,true>,predicate:Iri}>> by term */
     private readonly array $derivedLinks;
 
+    /** @var array{properties:array<string,true>,classes:array<string,true>,start:?Iri,end:?Iri} */
+    private readonly array $intervalBounds;
+
     /**
      * @param array<string,mixed> $config the 'projection' config block
      */
@@ -170,6 +175,15 @@ final class ResourceProjector
             ];
         }
         $this->derivedLinks = $derived;
+        $bounds = (array) ($config['interval_bounds'] ?? []);
+        $start = (string) ($bounds['start'] ?? '');
+        $end = (string) ($bounds['end'] ?? '');
+        $this->intervalBounds = [
+            'properties' => array_fill_keys(array_map('strval', (array) ($bounds['properties'] ?? [])), true),
+            'classes' => array_fill_keys(array_map('strval', (array) ($bounds['classes'] ?? [])), true),
+            'start' => Iri::isAbsolute($start) ? new Iri($start) : null,
+            'end' => Iri::isAbsolute($end) ? new Iri($end) : null,
+        ];
         $concept = Vocab::SKOS . 'Concept';
         $this->conceptClasses = array_values(array_unique(array_merge(
             [$concept],
@@ -334,6 +348,7 @@ final class ResourceProjector
             $triples->add($subject, $type, new Iri($class));
         }
         $isConcept = in_array(Vocab::SKOS . 'Concept', $classIris, true);
+        $hasPeriod = array_intersect_key($this->intervalBounds['classes'], array_flip($classIris)) !== [];
         $this->addLabels(
             $triples,
             $subject,
@@ -369,6 +384,9 @@ final class ResourceProjector
             }
             if (isset($this->derivedLinks[$term])) {
                 $this->addDerivedLinks($triples, $subject, $this->derivedLinks[$term], $classIris, $value, $classes);
+            }
+            if ($hasPeriod && isset($this->intervalBounds['properties'][$term]) && (string) $value['type'] === 'numeric:interval') {
+                $this->addIntervalBounds($triples, $subject, (string) ($value['value'] ?? ''));
             }
         }
         $this->addLists($triples, $subject, $lists);
@@ -504,6 +522,25 @@ final class ResourceProjector
         $label = self::literal('literal', (string) ($value['value'] ?? ''), $value['lang'] ?? null);
         if ($label !== null) {
             $triples->add($subject, Vocab::iri(Vocab::SKOS, 'altLabel'), $label);
+        }
+    }
+
+    /**
+     * The start and end of an interval, each typed at its own precision. An
+     * open or unparsable side is left out; the interval itself is stated by
+     * {@see addValue()}.
+     */
+    private function addIntervalBounds(TripleSet $triples, Iri $subject, string $interval): void
+    {
+        $sides = explode('/', trim($interval));
+        if (count($sides) !== 2) {
+            return;
+        }
+        foreach ([$this->intervalBounds['start'], $this->intervalBounds['end']] as $index => $predicate) {
+            $bound = $predicate !== null ? self::timestamp(trim($sides[$index])) : null;
+            if ($bound !== null && $bound->datatype !== null) {
+                $triples->add($subject, $predicate, $bound);
+            }
         }
     }
 
@@ -773,12 +810,34 @@ final class ResourceProjector
                     : new Literal($trimmed);
             case 'numeric:interval':
                 // `start/end` (ISO 8601). XSD has no interval type, and two
-                // typed dates would need a node of their own; a plain literal
-                // keeps the value whole.
-                return new Literal($trimmed);
+                // typed dates would need a node of their own. An interval of
+                // calendar dates is EDTF level 0, which library tooling reads;
+                // anything else (times, open ends) stays a plain literal. The
+                // lexical form is the stored one either way.
+                return self::isEdtfInterval($trimmed)
+                    ? new Literal($trimmed, null, Vocab::EDTF)
+                    : new Literal($trimmed);
         }
         $tag = is_string($language) ? trim($language) : '';
         return new Literal($text, preg_match('~^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$~', $tag) ? $tag : null);
+    }
+
+    /**
+     * An EDTF level 0 interval: two real calendar dates (`YYYY`, `YYYY-MM`
+     * or `YYYY-MM-DD`, years 0000 to 9999), at any precision each.
+     */
+    private static function isEdtfInterval(string $text): bool
+    {
+        $sides = explode('/', $text);
+        if (count($sides) !== 2) {
+            return false;
+        }
+        foreach ($sides as $side) {
+            if (!preg_match('~^\d{4}(?:-\d{2}(?:-\d{2})?)?$~', $side) || self::timestamp($side) === null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Proleptic Gregorian, with XSD's year numbering (year 0 = 1 BCE, a leap year). */

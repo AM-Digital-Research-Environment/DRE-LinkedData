@@ -256,5 +256,6 @@ test('route extensions follow the formats, and the projection config has its new
     assertTrue(in_array('http://xmlns.com/foaf/0.1/Person', $projection['name_classes'], true));
     assertSameValue(['dcterms:alternative'], $projection['concept_alt_labels']);
     assertSameValue('http://www.w3.org/ns/org#memberOf', $projection['derived_links'][0]['predicate']);
+    assertSameValue(['dcterms:temporal'], $projection['interval_bounds']['properties']);
     assertTrue(count($config['dre_linked_data']['dataset']['keywords']) >= 3, 'a few dataset keywords');
 });
