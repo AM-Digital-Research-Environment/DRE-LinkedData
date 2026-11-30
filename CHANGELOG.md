@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
   `X-Forwarded-Proto`, or on an internal call, it could state an `http://` or internal
   address beside canonical IRIs everywhere else. It is now `{base}/s/{site}`, from
   `UriScheme::siteHome()` (#14).
+- **The "Publications and their authors" example runs on any instance.** It selected on
+  AMIRA's host and publications item set (`<https://data.africamultiple.uni-bayreuth.de/resource/29918>`),
+  so on a staging host or a mirror it returned nothing. It now reads the publications'
+  named graph, `GRAPH <{base}/linked-data/void#graph-publications>`, whose name is filled in
+  from the base URI when the page is built; an example naming a graph the instance does not
+  configure is left out (#16).
 
 ## [0.8.1] - 2026-11-25
 

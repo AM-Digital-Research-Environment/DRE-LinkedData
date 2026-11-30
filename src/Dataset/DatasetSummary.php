@@ -174,6 +174,11 @@ final class DatasetSummary
      * between records: from a person, a project, a subject or a place to the
      * records that point at them.
      *
+     * No example names an IRI of this instance: `{graph:key}` stands for the
+     * name of a named graph and is filled in by {@see examples()}, so the
+     * queries run on any base URI and the strings stay extractable. (The
+     * `dre:` namespace is the ontology's own, not derived from the base.)
+     *
      * @var list<array{label:string,query:string}>
      */
     public const EXAMPLE_QUERIES = [
@@ -402,17 +407,18 @@ final class DatasetSummary
                 PREFIX dcterms: <http://purl.org/dc/terms/>
                 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
                 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-                PREFIX schema: <https://schema.org/>
 
-                # The publications item set; authors from the ordered author list.
+                # Publications have a named graph of their own; the authors come
+                # from the ordered author list, their names from the persons.
                 SELECT ?publication ?title ?date
                   (GROUP_CONCAT(?name; separator=" · ") AS ?authors)
                 WHERE {
-                  ?publication schema:isPartOf <https://data.africamultiple.uni-bayreuth.de/resource/29918> ;
-                    rdfs:label ?title ;
-                    bibo:authorList/rdf:rest*/rdf:first ?author .
+                  GRAPH <{graph:publications}> {
+                    ?publication rdfs:label ?title ;
+                      bibo:authorList/rdf:rest*/rdf:first ?author .
+                    OPTIONAL { ?publication dcterms:date ?date }
+                  }
                   ?author rdfs:label ?name .
-                  OPTIONAL { ?publication dcterms:date ?date }
                 }
                 GROUP BY ?publication ?title ?date
                 ORDER BY DESC(?date) ?title
@@ -626,13 +632,43 @@ final class DatasetSummary
                     static fn (array $example): array => $example + [
                         'url' => self::queryUrl((string) $settings->sparqlEndpoint, $example['query']),
                     ],
-                    self::EXAMPLE_QUERIES
+                    $this->examples()
                 ),
             ] : null,
             // ['since' => ISO date, 'count' => n] when the data changed after
             // the dump was taken; null when it is up to date (or never made).
             'changes' => $state !== null ? $this->changes?->pending($state) : null,
         ];
+    }
+
+    /**
+     * The example queries with their `{graph:key}` placeholders filled in.
+     * An example naming a graph this instance does not configure is left out:
+     * it could only come back empty.
+     *
+     * @return list<array{label:string,query:string}>
+     */
+    public function examples(): array
+    {
+        $configured = $this->graphs?->titles();
+        $examples = [];
+        foreach (self::EXAMPLE_QUERIES as $example) {
+            $missing = false;
+            $example['query'] = (string) preg_replace_callback(
+                '~\{graph:([a-z0-9-]+)\}~',
+                function (array $match) use ($configured, &$missing): string {
+                    if ($configured !== null && !isset($configured[$match[1]])) {
+                        $missing = true;
+                    }
+                    return $this->uris->graph($match[1])->value;
+                },
+                $example['query']
+            );
+            if (!$missing) {
+                $examples[] = $example;
+            }
+        }
+        return $examples;
     }
 
     /** The URL that runs $query at $endpoint with GET (SPARQL 1.1 Protocol). */

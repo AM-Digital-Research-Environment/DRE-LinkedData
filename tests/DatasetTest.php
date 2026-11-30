@@ -6,6 +6,7 @@ use DRELinkedData\Dataset\DatasetSummary;
 use DRELinkedData\Dump\ChangeTracker;
 use DRELinkedData\Dump\DumpState;
 use DRELinkedData\Dump\DumpStore;
+use DRELinkedData\Dump\GraphMap;
 use DRELinkedData\Projection\IdentityLinks;
 use DRELinkedData\Projection\UriScheme;
 use DRELinkedData\Rdf\Format;
@@ -225,6 +226,9 @@ test('the page block offers the SPARQL endpoint with a runnable example', functi
         assertSameValue(DatasetSummary::EXAMPLE_QUERY, $query['query'] ?? null, 'the link must carry the query intact');
 
         assertSameValue(count(DatasetSummary::EXAMPLE_QUERIES), count($sparql['examples']));
+        $all = implode("\n", array_column($sparql['examples'], 'query'));
+        assertContainsText('GRAPH <' . FIXTURE_BASE . '/linked-data/void#graph-publications> {', $all);
+        assertNotContainsText('{graph:', $all, 'every graph placeholder is filled in');
         assertSameValue(DatasetSummary::EXAMPLE_QUERY, $sparql['examples'][0]['query'], 'the default example comes first');
         assertSameValue($sparql['url'], $sparql['examples'][0]['url']);
         foreach ($sparql['examples'] as $example) {
@@ -240,8 +244,28 @@ test('the page block offers the SPARQL endpoint with a runnable example', functi
 
         $withQuery = $summary->build(new DatasetSettings('AMIRA', '', '', null, null, null, 'https://data.example.org/sparql?dataset=amira'))['sparql'];
         assertTrue(str_starts_with($withQuery['url'], 'https://data.example.org/sparql?dataset=amira&query='), $withQuery['url']);
+        // A graph this instance does not configure takes its example with it.
+        $summaryWith = static fn (array $graphs): DatasetSummary => new DatasetSummary(new DumpStore($dir), new UriScheme(FIXTURE_BASE), new IdentityLinks(moduleConfig()['projection']['identity_links']), static fn (): PrefixMap => new PrefixMap(), null, null, new GraphMap($graphs));
+        assertSameValue(count(DatasetSummary::EXAMPLE_QUERIES) - 1, count($summaryWith(['list' => ['persons' => ['title' => 'Persons']]])->examples()));
+        assertSameValue(count(DatasetSummary::EXAMPLE_QUERIES), count($summaryWith(moduleConfig()['dump']['graphs'])->examples()));
     } finally {
         removeDirectory($dir);
+    }
+});
+
+test('no example query names an IRI of one instance', function (): void {
+    foreach (DatasetSummary::EXAMPLE_QUERIES as $example) {
+        preg_match_all('~<([^>]+)>~', $example['query'], $iris);
+        foreach ($iris[1] as $iri) {
+            assertTrue(!str_contains($iri, '/resource/') && !str_contains($iri, '/linked-data/'), $example['label'] . ' hard-codes ' . $iri);
+        }
+    }
+    // The dre: namespace is the ontology's, the one the class mapping uses.
+    $researchItem = moduleConfig()['projection']['template_classes'][10][0];
+    foreach (DatasetSummary::EXAMPLE_QUERIES as $example) {
+        if (preg_match('~PREFIX dre: <([^>]+)>~', $example['query'], $match)) {
+            assertSameValue($researchItem, $match[1] . 'ResearchItem', $example['label']);
+        }
     }
 });
 
