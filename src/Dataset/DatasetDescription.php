@@ -35,6 +35,13 @@ use DRELinkedData\Settings\DatasetSettings;
  * its title and figures. void:dataDump names only the N-Triples file: VoID
  * reads several dumps as parts of one dataset, and these two are copies.
  *
+ * The document itself is a void:DatasetDescription with its own licence (CC0
+ * by default: a description is meant to be copied into catalogues). DCAT-AP's
+ * language, theme, accrual periodicity and spatial coverage are stated from
+ * optional configuration (`dataset.languages`, `themes`,
+ * `accrual_periodicity`, `spatial`), each an IRI, and left out when unset.
+ * Each class the dump uses is a void:classPartition with its count.
+ *
  * The figures come from the last dump run's state, so they describe exactly
  * the file a client will download. Before the first run the description still
  * says what the dataset is and where its resources live, just without counts
@@ -44,12 +51,31 @@ final class DatasetDescription
 {
     private const SPARQL_PROTOCOL = 'https://www.w3.org/TR/sparql11-protocol/';
 
-    /** @param string[] $keywords dcat:keyword values */
+    private const CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/';
+
+    /**
+     * DCAT-AP properties of the dataset, from the configuration key named.
+     * Each takes absolute IRIs only: EU vocabulary IRIs for language, theme
+     * and frequency, a place (GeoNames, Wikidata) for spatial coverage.
+     */
+    private const PROFILE = [
+        'languages' => [Vocab::DCTERMS, 'language'],
+        'themes' => [Vocab::DCAT, 'theme'],
+        'accrual_periodicity' => [Vocab::DCTERMS, 'accrualPeriodicity'],
+        'spatial' => [Vocab::DCTERMS, 'spatial'],
+    ];
+
+    /**
+     * @param string[] $keywords dcat:keyword values
+     * @param array<string,mixed> $profile the rest of the 'dataset' config block:
+     *        the PROFILE keys and `description_licence`
+     */
     public function __construct(
         private readonly UriScheme $uris,
         private readonly IdentityLinks $identityLinks,
         private readonly array $keywords = [],
         private readonly ?GraphMap $graphs = null,
+        private readonly array $profile = [],
     ) {
     }
 
@@ -71,7 +97,18 @@ final class DatasetDescription
         $dataset = $this->uris->dataset();
         $integer = static fn (int $value): Literal => new Literal((string) $value, null, Vocab::XSD . 'integer');
 
-        $add(new Iri($this->uris->voidDocument($format)), Vocab::FOAF, 'primaryTopic', $dataset);
+        // The description as a document: what it describes, and under what
+        // terms it may be reused (VoID §6.1). Its served format is a copy.
+        $document = new Iri($this->uris->voidDocument());
+        $add($document, Vocab::RDF, 'type', Vocab::iri(Vocab::VOID, 'DatasetDescription'));
+        $add($document, Vocab::FOAF, 'primaryTopic', $dataset);
+        $descriptionLicence = (string) ($this->profile['description_licence'] ?? self::CC0);
+        if (Iri::isAbsolute($descriptionLicence)) {
+            $add($document, Vocab::DCTERMS, 'license', new Iri($descriptionLicence));
+        }
+        if ($format !== null) {
+            $add(new Iri($this->uris->voidDocument($format)), Vocab::FOAF, 'primaryTopic', $dataset);
+        }
 
         $add($dataset, Vocab::RDF, 'type', Vocab::iri(Vocab::VOID, 'Dataset'));
         $add($dataset, Vocab::RDF, 'type', Vocab::iri(Vocab::DCAT, 'Dataset'));
@@ -110,6 +147,13 @@ final class DatasetDescription
         }
         if ($settings->licence !== null) {
             $add($dataset, Vocab::DCTERMS, 'license', new Iri($settings->licence));
+        }
+        foreach (self::PROFILE as $key => [$namespace, $local]) {
+            foreach ((array) ($this->profile[$key] ?? []) as $value) {
+                if (is_string($value) && Iri::isAbsolute(trim($value))) {
+                    $add($dataset, $namespace, $local, new Iri(trim($value)));
+                }
+            }
         }
         if ($homepage !== null && $homepage !== '') {
             $add($dataset, Vocab::FOAF, 'homepage', new Iri($homepage));
@@ -150,6 +194,8 @@ final class DatasetDescription
         }
         if ($modified !== null) {
             $add($dataset, Vocab::DCTERMS, 'modified', $modified);
+            // The description is rewritten with the figures it carries.
+            $add($document, Vocab::DCTERMS, 'modified', $modified);
         }
         $add($dataset, Vocab::VOID, 'triples', $integer($state->triples));
         $add($dataset, Vocab::VOID, 'entities', $integer($state->entities()));
@@ -226,6 +272,25 @@ final class DatasetDescription
             $add($node, Vocab::DCTERMS, 'title', new Literal($titles[$graph['graph']] ?? $graph['graph'], 'en'));
             $add($node, Vocab::VOID, 'triples', $integer($graph['triples']));
             $add($node, Vocab::VOID, 'entities', $integer($graph['entities']));
+        }
+
+        // One partition per class, named by its local name, which a second
+        // class of the same name disambiguates with a short hash of its IRI.
+        $names = [];
+        foreach ($state->classes as $class) {
+            if (!Iri::isAbsolute($class['class'])) {
+                continue;
+            }
+            $name = (string) preg_replace('~^.*[/#]~', '', $class['class']);
+            $name = $name !== '' ? $name : 'class';
+            if (isset($names[$name])) {
+                $name .= '-' . substr(sha1($class['class']), 0, 8);
+            }
+            $names[$name] = true;
+            $node = $this->uris->classPartition($name);
+            $add($dataset, Vocab::VOID, 'classPartition', $node);
+            $add($node, Vocab::VOID, 'class', new Iri($class['class']));
+            $add($node, Vocab::VOID, 'entities', $integer($class['entities']));
         }
 
         // A linkset's objectsTarget is a dataset, not a website: each authority

@@ -28,6 +28,16 @@ All notable changes to this project are documented here. The format follows
   `schema:startDate` and `schema:endDate` at the precision of each side, so a query can filter
   and sort by them (`projection.interval_bounds`). A new example query, "Projects running in
   a given year", uses them.
+- **A fuller VoID / DCAT-AP description, for the research catalogues** (#20):
+  - `/linked-data/void` describes itself as a `void:DatasetDescription`, with
+    `foaf:primaryTopic`, `dcterms:modified` and a licence of its own, CC0 unless
+    `dataset.description_licence` says otherwise;
+  - `dcterms:language`, `dcat:theme`, `dcterms:accrualPeriodicity` and `dcterms:spatial` on
+    the dataset from the new optional `dataset.languages`, `themes`, `accrual_periodicity`
+    and `spatial` keys (IRIs; nothing is stated while they are empty, as shipped);
+  - one `void:classPartition` per class, with `void:class` and `void:entities`. The dump run
+    counts them and records them in `state.json` (now version 4), so they are as fresh as the
+    dump; a state written before shows none until the next run.
 
 ### Changed
 

@@ -79,6 +79,8 @@ final class DumpGenerator
         $graphIris = [];
         /** @var array<string,array{triples:int,entities:int}> $graphCounts */
         $graphCounts = [];
+        /** @var array<string,int> $classCounts class IRI => resources typed with it */
+        $classCounts = [];
 
         $serializer = new NTriplesSerializer();
         $triples = 0;
@@ -111,8 +113,13 @@ final class DumpGenerator
                         $graphCounts[$key]['triples'] += count($description->triples);
                         $graphCounts[$key]['entities']++;
                     }
+                    // The resource's own classes, not those of its hash nodes.
+                    $self = $this->uris?->resource($description->id)->value;
                     foreach ($description->triples as $triple) {
                         $chunk .= $serializer->line($triple);
+                        if ($self !== null && $triple->subject->value === $self && $triple->predicate->value === Vocab::RDF_TYPE && $triple->object instanceof Iri) {
+                            $classCounts[$triple->object->value] = ($classCounts[$triple->object->value] ?? 0) + 1;
+                        }
                         if ($graph !== null) {
                             $quadChunk .= $serializer->quad($triple, $graph);
                         }
@@ -163,6 +170,8 @@ final class DumpGenerator
 
             ksort($vocabularies);
             ksort($linksets);
+            // Most frequent first, then by IRI, so the order is stable.
+            uksort($classCounts, static fn (string $a, string $b): int => [$classCounts[$b], $a] <=> [$classCounts[$a], $b]);
             $generatedAt = gmdate('Y-m-d\TH:i:s\Z');
             $state = new DumpState(
                 generatedAt: $generatedAt,
@@ -190,6 +199,11 @@ final class DumpGenerator
                 nquadsBytes: $nquadsPath !== null ? (int) filesize($nquadsPath) : null,
                 nquadsSha256: $nquadsPath !== null ? (string) hash_file('sha256', $nquadsPath) : null,
                 graphs: $graphList,
+                classes: array_map(
+                    static fn (string $class, int $count): array => ['class' => $class, 'entities' => $count],
+                    array_keys($classCounts),
+                    array_values($classCounts)
+                ),
             );
             $this->store->publish($partPath, $state, $nquadsPath);
             $this->changes?->settle($startedAt);

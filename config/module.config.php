@@ -381,6 +381,19 @@ return [
                 'cultural heritage',
                 'Linked Open Data',
             ],
+            // DCAT-AP properties of the dataset, each a list of IRIs, stated
+            // only when set. Language, theme and frequency take the EU
+            // vocabularies (http://publications.europa.eu/resource/authority/
+            // language/ENG, …/data-theme/EDUC, …/frequency/WEEKLY); spatial a
+            // place (https://sws.geonames.org/6255146/ is Africa). Editorial
+            // choices: set them in config/local.config.php.
+            'languages' => [],
+            'themes' => [],
+            'accrual_periodicity' => [],
+            'spatial' => [],
+            // The licence of the VoID/DCAT description itself, which
+            // catalogues copy: CC0 unless set otherwise.
+            'description_licence' => 'https://creativecommons.org/publicdomain/zero/1.0/',
         ],
     ],
 ];

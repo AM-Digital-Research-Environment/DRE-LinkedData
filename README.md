@@ -364,10 +364,19 @@ it the other way, from its side, once the endpoint is on its federation allowlis
 else. The negotiated response names its format-specific URL in `Content-Location`. The
 description covers:
 
+- **The description itself.** `/linked-data/void` is a `void:DatasetDescription` whose
+  `foaf:primaryTopic` is the dataset, with `dcterms:modified` (the last dump) and a licence of
+  its own, CC0 by default (`dataset.description_licence`): catalogues copy it, whatever
+  licence the data carries.
 - **Dataset node.** One node typed both `void:Dataset` and `dcat:Dataset`, with title and
   description (tagged `@en`), a few `dcat:keyword`s (`@en`, from the `dataset.keywords`
   config), publisher, licence, landing page, `dcterms:issued` (the first dump ever
   published, carried from run to run in the dump state) and `dcterms:modified` (the latest).
+- **DCAT-AP profile.** `dcterms:language`, `dcat:theme`, `dcterms:accrualPeriodicity` and
+  `dcterms:spatial` from the `dataset.languages`, `themes`, `accrual_periodicity` and
+  `spatial` config keys, each a list of IRIs (the EU vocabularies for the first three, a
+  place for the last). They are editorial choices, so the shipped configuration sets none, and
+  nothing is stated while they are empty.
 - **Contact point.** With a contact email configured, `dcat:contactPoint` a `vcard:Kind`
   with `vcard:hasEmail <mailto:…>`. Nothing is stated without one.
 - **SPARQL endpoint.** With an endpoint configured, `void:sparqlEndpoint` on the dataset,
@@ -375,7 +384,9 @@ description covers:
   dataset and `dcterms:conformsTo` the SPARQL 1.1 Protocol. Nothing is stated without one.
 - **Resolution.** The URI space (`void:uriSpace`), the supported formats, and an example
   resource (the most richly described item).
-- **Figures from the last dump.** `void:triples`, `void:entities` and the vocabularies used.
+- **Figures from the last dump.** `void:triples`, `void:entities`, the vocabularies used,
+  and a `void:classPartition` per class (`#class-Person`, …) with its `void:class` and the
+  number of resources typed with it, counted by the dump run.
 - **Distribution.** A `dcat:Distribution` for the dump, with media type, compression,
   byte size and its SHA-256 as an `spdx:Checksum` (`spdx:checksumValue` typed
   `xsd:hexBinary`), as DCAT 3 recommends, and a second one (`#dump-nquads`) for the N-Quads
@@ -528,7 +539,8 @@ Structural choices — excluded terms, authority patterns (kept in
 is "concepts", class replacements and the fallback class, the classes added by template and by
 Type of Resource, the role vocabularies and creator roles of the generic agent links, list,
 decimal and literal-range properties, the classes added to item sets and media, the batch
-size, the named graphs of the N-Quads dump, the dataset keywords —
+size, the named graphs of the N-Quads dump, the dataset keywords and DCAT-AP profile, the
+names, alternative labels, derived links and interval bounds of the projection —
 are in the `dre_linked_data` block of
 `config/module.config.php`, overridable key by key from Omeka's `config/local.config.php`.
 

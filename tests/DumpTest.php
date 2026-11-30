@@ -55,6 +55,13 @@ test('the dump is the concatenation of every resource document, gzipped', functi
         assertSameValue(filesize($store->dumpPath()), $state->bytes);
         assertSameValue(hash_file('sha256', $store->dumpPath()), $state->sha256);
         assertSameValue(7392, $state->exampleResource, 'the richest item is the example');
+        $classes = array_column($state->classes, 'entities', 'class');
+        assertSameValue(3, $classes['https://schema.org/CreativeWork'] ?? null, 'the three untyped items get the fallback class');
+        assertSameValue(2, $classes['http://purl.org/dc/dcmitype/Collection'] ?? null);
+        assertSameValue(2, $classes['https://schema.org/MediaObject'] ?? null);
+        assertSameValue(1, $classes['http://xmlns.com/foaf/0.1/Person'] ?? null);
+        assertSameValue('https://schema.org/CreativeWork', $state->classes[0]['class'], 'most frequent first');
+        assertSameValue(['items' => 5, 'item_sets' => 2, 'media' => 2], $state->resources());
         assertSameValue([
             ['authority' => 'doi', 'predicate' => 'https://schema.org/sameAs', 'triples' => 2],
             ['authority' => 'gnd', 'predicate' => 'http://www.w3.org/2002/07/owl#sameAs', 'triples' => 1],
@@ -152,7 +159,9 @@ test('the state reads leniently and round-trips', function (): void {
         'vocabularies' => ['https://schema.org/', 42],
         'linksets' => ['junk', ['authority' => 'gnd', 'predicate' => 'http://www.w3.org/2002/07/owl#sameAs', 'triples' => 5]],
         'example_resource' => 0,
+        'classes' => [['class' => 'http://xmlns.com/foaf/0.1/Person', 'entities' => '4'], 'junk', ['entities' => 2]],
     ]);
+    assertSameValue([['class' => 'http://xmlns.com/foaf/0.1/Person', 'entities' => 4]], $state->classes);
     assertSameValue(12, $state->triples);
     assertSameValue(['items' => 3, 'item_sets' => 0, 'media' => 0], $state->resources());
     assertSameValue(3, $state->entities());

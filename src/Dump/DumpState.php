@@ -16,12 +16,13 @@ namespace DRELinkedData\Dump;
 final class DumpState
 {
     /** Bumped when the file's shape changes. */
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     /**
      * @param string[] $vocabularies namespaces of the predicates and classes used
      * @param list<array{authority:string,predicate:string,triples:int}> $linksets
      * @param list<array{graph:string,triples:int,entities:int}> $graphs the N-Quads dump's named graphs, by key
+     * @param list<array{class:string,entities:int}> $classes resources per class, most frequent first
      */
     public function __construct(
         /** When the run finished (ISO 8601, UTC): the dump's dcterms:modified. */
@@ -45,6 +46,8 @@ final class DumpState
         public readonly ?int $nquadsBytes = null,
         public readonly ?string $nquadsSha256 = null,
         public readonly array $graphs = [],
+        /** Resources per rdf:type, the VoID's class partitions; empty before 0.9.0. */
+        public readonly array $classes = [],
     ) {
     }
 
@@ -77,6 +80,13 @@ final class DumpState
             }
         }
 
+        $classes = [];
+        foreach (is_array($data['classes'] ?? null) ? $data['classes'] : [] as $class) {
+            if (is_array($class) && is_string($class['class'] ?? null) && $class['class'] !== '') {
+                $classes[] = ['class' => $class['class'], 'entities' => (int) ($int($class['entities'] ?? null) ?? 0)];
+            }
+        }
+
         return new self(
             $string('generated_at'),
             $string('started_at'),
@@ -94,6 +104,7 @@ final class DumpState
             $int($data['nquads_bytes'] ?? null),
             $string('nquads_sha256'),
             $graphs,
+            $classes,
         );
     }
 
@@ -118,6 +129,7 @@ final class DumpState
             'nquads_bytes' => $this->nquadsBytes,
             'nquads_sha256' => $this->nquadsSha256,
             'graphs' => $this->graphs,
+            'classes' => $this->classes,
         ];
     }
 

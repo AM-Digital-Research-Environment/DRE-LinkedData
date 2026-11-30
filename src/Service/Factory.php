@@ -79,7 +79,8 @@ final class Factory implements FactoryInterface
                 $container->get(UriScheme::class),
                 $container->get(IdentityLinks::class),
                 array_values(array_filter((array) ($config['dataset']['keywords'] ?? []), 'is_string')),
-                $container->get(GraphMap::class)
+                $container->get(GraphMap::class),
+                (array) ($config['dataset'] ?? [])
             ),
             DatasetSummary::class => new DatasetSummary(
                 $container->get(DumpStore::class),

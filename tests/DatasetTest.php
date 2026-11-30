@@ -100,7 +100,7 @@ test('before the first dump the description claims no counts and no distribution
     assertContainsText('void#uriSpace>', $nt);
     assertNotContainsText('dataDump', $nt);
     assertNotContainsText('void#triples', $nt);
-    assertNotContainsText('license', $nt);
+    assertNotContainsText('void#dataset> <http://purl.org/dc/terms/license>', $nt, 'no licence set, none claimed for the data');
     $publisher = '<' . FIXTURE_BASE . '/linked-data/void#publisher>';
     assertContainsText($publisher . ' <http://xmlns.com/foaf/0.1/name> "Africa Multiple" .', $nt, 'a name-only publisher gets a minted agent IRI');
 });
@@ -279,6 +279,59 @@ test('the landing page is the Linked open data page, the homepage only without o
     if (str_contains($with, '<http://www.w3.org/ns/dcat#landingPage> <' . FIXTURE_BASE . '/s/amira>')) {
         throw new RuntimeException('The homepage must not also be a landing page when the block page exists.');
     }
+});
+
+test('the description is a void:DatasetDescription with its own licence and date', function (): void {
+    $settings = new DatasetSettings('AMIRA', '', '', null, 'https://creativecommons.org/licenses/by/4.0/');
+    $document = '<' . FIXTURE_BASE . '/linked-data/void>';
+    $nt = (new NTriplesSerializer())->serialize(description()->triples($settings, DumpState::fromArray(sampleState()), null, Format::Turtle));
+    assertContainsText($document . ' <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rdfs.org/ns/void#DatasetDescription> .', $nt);
+    assertContainsText($document . ' <http://xmlns.com/foaf/0.1/primaryTopic> <' . FIXTURE_BASE . '/linked-data/void#dataset> .', $nt);
+    assertContainsText($document . ' <http://purl.org/dc/terms/license> <https://creativecommons.org/publicdomain/zero/1.0/> .', $nt, 'the description is CC0, whatever the data\'s licence');
+    assertContainsText($document . ' <http://purl.org/dc/terms/modified> "2026-10-05T12:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .', $nt);
+    assertContainsText('<' . FIXTURE_BASE . '/linked-data/void.ttl> <http://xmlns.com/foaf/0.1/primaryTopic> ', $nt, 'the served copy still names its topic');
+    $before = (new NTriplesSerializer())->serialize(description()->triples($settings, null, null, null));
+    assertContainsText($document . ' <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rdfs.org/ns/void#DatasetDescription> .', $before);
+    assertNotContainsText($document . ' <http://purl.org/dc/terms/modified>', $before, 'no dump, no date');
+});
+
+test('the DCAT-AP profile keys are stated when set, and only as IRIs', function (): void {
+    $profile = [
+        'languages' => ['http://publications.europa.eu/resource/authority/language/ENG'],
+        'themes' => ['http://publications.europa.eu/resource/authority/data-theme/EDUC', 'not an iri'],
+        'accrual_periodicity' => 'http://publications.europa.eu/resource/authority/frequency/WEEKLY',
+        'spatial' => [],
+        'description_licence' => 'https://example.org/licence',
+    ];
+    $description = new DatasetDescription(new UriScheme(FIXTURE_BASE), new IdentityLinks(moduleConfig()['projection']['identity_links']), [], null, $profile);
+    $nt = (new NTriplesSerializer())->serialize($description->triples(new DatasetSettings('AMIRA', '', '', null, null), null, null, null));
+    $dataset = '<' . FIXTURE_BASE . '/linked-data/void#dataset> ';
+    assertContainsText($dataset . '<http://purl.org/dc/terms/language> <http://publications.europa.eu/resource/authority/language/ENG> .', $nt);
+    assertContainsText($dataset . '<http://www.w3.org/ns/dcat#theme> <http://publications.europa.eu/resource/authority/data-theme/EDUC> .', $nt);
+    assertContainsText($dataset . '<http://purl.org/dc/terms/accrualPeriodicity> <http://publications.europa.eu/resource/authority/frequency/WEEKLY> .', $nt);
+    assertNotContainsText('not an iri', $nt);
+    assertNotContainsText('dc/terms/spatial', $nt, 'unset, left out');
+    assertContainsText('<' . FIXTURE_BASE . '/linked-data/void> <http://purl.org/dc/terms/license> <https://example.org/licence> .', $nt);
+    // The shipped configuration sets none of them: they are editorial choices.
+    $shipped = (new NTriplesSerializer())->serialize((new DatasetDescription(new UriScheme(FIXTURE_BASE), new IdentityLinks(moduleConfig()['projection']['identity_links']), [], null, moduleConfig()['dataset']))->triples(new DatasetSettings('AMIRA', '', '', null, null), null, null, null));
+    foreach (['dc/terms/language', 'dcat#theme', 'accrualPeriodicity', 'dc/terms/spatial'] as $term) {
+        assertNotContainsText($term, $shipped);
+    }
+});
+
+test('each class is a void:classPartition with its count', function (): void {
+    $state = sampleState() + ['classes' => [
+        ['class' => 'http://xmlns.com/foaf/0.1/Person', 'entities' => 2390],
+        ['class' => 'https://schema.org/Person', 'entities' => 3],
+        ['class' => 'not an iri', 'entities' => 1],
+    ]];
+    $nt = (new NTriplesSerializer())->serialize(description()->triples(new DatasetSettings('AMIRA', '', '', null, null), DumpState::fromArray($state), null, null));
+    $partition = '<' . FIXTURE_BASE . '/linked-data/void#class-Person>';
+    assertContainsText('<' . FIXTURE_BASE . '/linked-data/void#dataset> <http://rdfs.org/ns/void#classPartition> ' . $partition . ' .', $nt);
+    assertContainsText($partition . ' <http://rdfs.org/ns/void#class> <http://xmlns.com/foaf/0.1/Person> .', $nt);
+    assertContainsText($partition . ' <http://rdfs.org/ns/void#entities> "2390"^^<http://www.w3.org/2001/XMLSchema#integer> .', $nt);
+    assertContainsText('<' . FIXTURE_BASE . '/linked-data/void#class-Person-' . substr(sha1('https://schema.org/Person'), 0, 8) . '> <http://rdfs.org/ns/void#class> <https://schema.org/Person> .', $nt, 'a second Person is told apart');
+    assertSameValue(2, substr_count($nt, 'void#classPartition>'), 'not the malformed class');
 });
 
 test('the site homepage is built on the base URI, like every IRI of the VoID', function (): void {

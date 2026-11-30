@@ -20,6 +20,7 @@ use DRELinkedData\Rdf\Iri;
  *   {base}/linked-data/dump.nt.gz  the full N-Triples dump
  *   {base}/linked-data/dump.nq.gz  the same, as N-Quads in one named graph per kind
  *   {base}/linked-data/void#graph-{key}   one of those graphs, a subset of the dataset
+ *   {base}/linked-data/void#class-{name}  the resources of one class (void:classPartition)
  *
  * Resource ids are Omeka's: the sync never deletes or renumbers items, so they
  * are stable, and the site slug is kept out of the identifier on purpose — a
@@ -176,6 +177,12 @@ final class UriScheme
     public function graph(string $key): Iri
     {
         return new Iri($this->voidDocument() . '#graph-' . rawurlencode($key));
+    }
+
+    /** The partition of the dataset holding the resources of one class. */
+    public function classPartition(string $name): Iri
+    {
+        return new Iri($this->voidDocument() . '#class-' . rawurlencode($name));
     }
 
     /**
