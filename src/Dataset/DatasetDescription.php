@@ -98,16 +98,15 @@ final class DatasetDescription
         $integer = static fn (int $value): Literal => new Literal((string) $value, null, Vocab::XSD . 'integer');
 
         // The description as a document: what it describes, and under what
-        // terms it may be reused (VoID §6.1). Its served format is a copy.
-        $document = new Iri($this->uris->voidDocument());
+        // terms it may be reused (VoID §6.1). The node is the document served
+        // (void.ttl, or void when negotiated), so every format of the
+        // description carries the same number of statements.
+        $document = new Iri($this->uris->voidDocument($format));
         $add($document, Vocab::RDF, 'type', Vocab::iri(Vocab::VOID, 'DatasetDescription'));
         $add($document, Vocab::FOAF, 'primaryTopic', $dataset);
         $descriptionLicence = (string) ($this->profile['description_licence'] ?? self::CC0);
         if (Iri::isAbsolute($descriptionLicence)) {
             $add($document, Vocab::DCTERMS, 'license', new Iri($descriptionLicence));
-        }
-        if ($format !== null) {
-            $add(new Iri($this->uris->voidDocument($format)), Vocab::FOAF, 'primaryTopic', $dataset);
         }
 
         $add($dataset, Vocab::RDF, 'type', Vocab::iri(Vocab::VOID, 'Dataset'));

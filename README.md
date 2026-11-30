@@ -364,7 +364,8 @@ it the other way, from its side, once the endpoint is on its federation allowlis
 else. The negotiated response names its format-specific URL in `Content-Location`. The
 description covers:
 
-- **The description itself.** `/linked-data/void` is a `void:DatasetDescription` whose
+- **The description itself.** The document served (`/linked-data/void`, `void.ttl`, …) is a
+  `void:DatasetDescription` whose
   `foaf:primaryTopic` is the dataset, with `dcterms:modified` (the last dump) and a licence of
   its own, CC0 by default (`dataset.description_licence`): catalogues copy it, whatever
   licence the data carries.

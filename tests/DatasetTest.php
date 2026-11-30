@@ -283,13 +283,15 @@ test('the landing page is the Linked open data page, the homepage only without o
 
 test('the description is a void:DatasetDescription with its own licence and date', function (): void {
     $settings = new DatasetSettings('AMIRA', '', '', null, 'https://creativecommons.org/licenses/by/4.0/');
-    $document = '<' . FIXTURE_BASE . '/linked-data/void>';
+    $document = '<' . FIXTURE_BASE . '/linked-data/void.ttl>';
     $nt = (new NTriplesSerializer())->serialize(description()->triples($settings, DumpState::fromArray(sampleState()), null, Format::Turtle));
     assertContainsText($document . ' <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rdfs.org/ns/void#DatasetDescription> .', $nt);
     assertContainsText($document . ' <http://xmlns.com/foaf/0.1/primaryTopic> <' . FIXTURE_BASE . '/linked-data/void#dataset> .', $nt);
     assertContainsText($document . ' <http://purl.org/dc/terms/license> <https://creativecommons.org/publicdomain/zero/1.0/> .', $nt, 'the description is CC0, whatever the data\'s licence');
     assertContainsText($document . ' <http://purl.org/dc/terms/modified> "2026-10-05T12:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .', $nt);
-    assertContainsText('<' . FIXTURE_BASE . '/linked-data/void.ttl> <http://xmlns.com/foaf/0.1/primaryTopic> ', $nt, 'the served copy still names its topic');
+    $count = static fn (?Format $format): int => count(description()->triples($settings, DumpState::fromArray(sampleState()), null, $format));
+    assertSameValue($count(null), $count(Format::JsonLd), 'every format of the description says as much as the negotiated one');
+    $document = '<' . FIXTURE_BASE . '/linked-data/void>';
     $before = (new NTriplesSerializer())->serialize(description()->triples($settings, null, null, null));
     assertContainsText($document . ' <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://rdfs.org/ns/void#DatasetDescription> .', $before);
     assertNotContainsText($document . ' <http://purl.org/dc/terms/modified>', $before, 'no dump, no date');
