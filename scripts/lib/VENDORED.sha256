@@ -2,3 +2,4 @@
 # sha256 of each vendored file; check-design-tokens.mjs verifies them.
 900a18766c2e91dbbceb633e1525e0113105a9829b2fa2dfab62b25424c96ae9  scripts/lib/token-rules.mjs
 fe153daf872e14bc04509169e52047a8bb6fade1b5508063187e498473fabf54  scripts/lib/dre-tokens-fallback.json
+778876eb1997a3d7f5d10909e8c72b34a7c316776307bceacffa42d6d9cc059a  scripts/lib/dre-tokens-fallback.css
