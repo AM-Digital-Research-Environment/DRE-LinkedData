@@ -69,9 +69,9 @@ class DatasetController extends AbstractRdfController
         }
 
         $slug = $this->site->slug();
-        $homepage = $slug !== null
-            ? $this->url()->fromRoute('site', ['site-slug' => $slug], ['force_canonical' => true])
-            : null;
+        // From the configured base, like the rest of the document: the
+        // request's host may be internal, or http behind a proxy.
+        $homepage = $slug !== null && $slug !== '' ? $this->uris->siteHome($slug) : null;
         $state = $this->store->state();
         $triples = $this->description->triples(
             ($this->datasetSettings)(),

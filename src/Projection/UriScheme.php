@@ -11,6 +11,7 @@ use DRELinkedData\Rdf\Iri;
  *
  *   {base}/resource/{id}           the thing (item, item set or media) — 303s
  *   {base}/resource/{id}.{ext}     the RDF document describing it
+ *   {base}/s/{slug}                the default site's homepage (the dataset's foaf:homepage)
  *   {base}/s/{slug}/item/{id}      its record page on the default site (also
  *                                  item-set/{id}, media/{id}): foaf:isPrimaryTopicOf
  *   {base}/linked-data/void        the VoID/DCAT description (+ .ttl/.nt/.jsonld/.rdf)
@@ -76,6 +77,15 @@ final class UriScheme
             return null;
         }
         return $this->base . '/s/' . rawurlencode($slug) . '/' . ResourceDescription::siteControllerFor($kind) . '/' . $id;
+    }
+
+    /**
+     * A site's homepage (`/s/{site}`). Built on the base, like every other IRI
+     * of the VoID description, never on the request's host and scheme.
+     */
+    public function siteHome(string $siteSlug): string
+    {
+        return $this->base . '/s/' . rawurlencode($siteSlug);
     }
 
     /** A site page (`/s/{site}/page/{page}`). */

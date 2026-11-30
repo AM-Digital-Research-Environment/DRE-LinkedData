@@ -257,6 +257,11 @@ test('the landing page is the Linked open data page, the homepage only without o
     }
 });
 
+test('the site homepage is built on the base URI, like every IRI of the VoID', function (): void {
+    assertSameValue(FIXTURE_BASE . '/s/amira', (new UriScheme(FIXTURE_BASE . '/'))->siteHome('amira'));
+    assertSameValue(FIXTURE_BASE . '/s/a%20b', (new UriScheme(FIXTURE_BASE))->siteHome('a b'));
+});
+
 test('dataset() follows the helper contract', function (): void {
     $dir = tempDirectory('dataset');
     try {

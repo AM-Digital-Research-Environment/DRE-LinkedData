@@ -387,9 +387,11 @@ try {
     }
     smokeAssert($route('/resource/7.xml') === null, '/resource/7.xml must not route.');
 
-    $dispatch = static function (string $controllerClass, string $path, ?string $accept = null, array $headers = []) use ($factory, $services, $router, $base, $route): Response {
+    // $origin stands for the host and scheme the request reached Omeka on,
+    // which behind a proxy need not be the configured base.
+    $dispatch = static function (string $controllerClass, string $path, ?string $accept = null, array $headers = [], ?string $origin = null) use ($factory, $services, $router, $base, $route): Response {
         $request = new Request();
-        $request->setUri($base . $path);
+        $request->setUri(($origin ?? $base) . $path);
         if ($accept !== null) {
             $request->getHeaders()->addHeaderLine('Accept', $accept);
         }
@@ -532,6 +534,11 @@ try {
     foreach (['<http://www.w3.org/2006/vcard/ns#hasEmail> <mailto:dre@example.test>', 'spdx.org/rdf/terms#checksumValue> "' . (string) $state->sha256 . '"', '/dc/terms/issued>', 'dcat#keyword>'] as $expected) {
         smokeAssert(str_contains(implode("\n", $voidGraph), $expected), "VoID lacks {$expected}");
     }
+    $internal = canonicalGraph($dispatch(DatasetController::class, '/linked-data/void.nt', null, [], 'http://omeka.internal:8080')->getContent(), 'ntriples');
+    smokeAssert(in_array('<https://example.test/linked-data/void#dataset> <http://xmlns.com/foaf/0.1/homepage> <https://example.test/s/amira> .', $internal, true), 'The homepage must follow the base URI, not the request host: ' . implode("
+", preg_grep('~homepage~', $internal) ?: []));
+    smokeAssert(!str_contains(implode("
+", $internal), 'omeka.internal'), 'The request host leaked into the VoID.');
     $wellKnown = $dispatch(DatasetController::class, '/.well-known/void');
     smokeAssert($wellKnown->getStatusCode() === 303 && $header($wellKnown, 'Location') === $base . '/linked-data/void', 'The well-known redirect failed.');
 

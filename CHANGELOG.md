@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The VoID's `foaf:homepage` follows the base URI.** It was the only IRI of the
+  description built from the request's host and scheme, so behind a proxy without
+  `X-Forwarded-Proto`, or on an internal call, it could state an `http://` or internal
+  address beside canonical IRIs everywhere else. It is now `{base}/s/{site}`, from
+  `UriScheme::siteHome()` (#14).
+
 ## [0.8.1] - 2026-11-25
 
 ### Fixed
