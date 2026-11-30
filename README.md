@@ -378,8 +378,6 @@ Add **Linked open data** to a site page (a "Data access" page, say). It shows:
 - the download, with its checksum, and the N-Quads download beside it;
 - the VoID links;
 - how resource URIs work, with a worked example and a `curl` line;
-- how the data is modelled: the kinds of record with their classes and named graphs, and
-  the predicates that link them;
 - with a SPARQL endpoint configured, a query form: the endpoint, sixteen example queries
   that follow the links (everything linked to a person whatever the role, the records of a
   project and who worked on them, projects by research section, records about a subject,
@@ -387,6 +385,9 @@ Add **Linked open data** to a site page (a "Data access" page, say). It shows:
   held, research items by type, publications with their authors, Wikidata matches by class,
   people with an ORCID iD, the named graphs, …), a query editor, and the results as a
   table, with CSV and JSON downloads;
+- how the data is modelled: the kinds of record with their classes and named graphs, and
+  the predicates that link them (in a narrow column, each row is stacked so a long CURIE
+  keeps the full width);
 - the linksets and the vocabulary list.
 
 Before the first dump it says so, and still explains the per-resource route, which already

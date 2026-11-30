@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **On a phone, the SPARQL form is no longer below two dozen table rows.** The block now
+  puts "Query with SPARQL" before "How the data is modelled" (the ways in first, reference
+  after), and in a block narrower than 37.5rem each row of the two model tables is stacked:
+  its header, then each cell under its column's name, so a CURIE such as
+  `dcterms:contributor` gets the full width instead of breaking across several lines. The
+  tables keep explicit table roles, so stacking does not strip their semantics. The example
+  picker moves from about 7,600px to about 2,500px down the page at 390px (#21).
+
 ### Fixed
 
 - **The VoID's `foaf:homepage` follows the base URI.** It was the only IRI of the

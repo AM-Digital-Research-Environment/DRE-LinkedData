@@ -483,6 +483,58 @@
     font-weight: 600;
 }
 
+/* In a narrow block each row becomes a short stack: its header, then each
+   cell under the name of its column, so a CURIE gets the block's full width
+   instead of a third of it. The markup carries explicit table roles, which
+   `display: block` would otherwise strip in some browsers; the column names
+   are repeated from data-label as decoration (empty alternative text), since
+   assistive technology already announces each cell's column. */
+@container dre-ld (width < 37.5rem) {
+    .dre-ld__table--stacked,
+    .dre-ld__table--stacked tbody,
+    .dre-ld__table--stacked tr,
+    .dre-ld__table--stacked th,
+    .dre-ld__table--stacked td {
+        display: block;
+    }
+
+    .dre-ld__table--stacked caption {
+        display: block;
+    }
+
+    /* The column heads are said by data-label now: hidden, still read. */
+    .dre-ld__table--stacked thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .dre-ld__table--stacked tbody tr {
+        padding-block: var(--space-2, 0.5rem);
+        border-bottom: 1px solid var(--border-light, #eae8e3);
+    }
+
+    .dre-ld__table--stacked tbody th,
+    .dre-ld__table--stacked tbody td {
+        padding: var(--space-1, 0.25rem) 0;
+        border-bottom: 0;
+    }
+
+    .dre-ld__table--stacked td[data-label]::before {
+        display: block;
+        color: var(--ink-light, #5f5650);
+        font-size: var(--text-xs, 0.8125rem);
+        font-weight: 600;
+        letter-spacing: var(--tracking-wide, 0.04em);
+        text-transform: uppercase;
+        content: attr(data-label);
+        content: attr(data-label) / "";
+    }
+}
+
 /* ── Vocabularies (reference material, collapsed) ─────────────────────── */
 
 .dre-ld__vocabularies {
