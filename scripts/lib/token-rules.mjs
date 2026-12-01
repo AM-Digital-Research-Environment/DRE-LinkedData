@@ -42,8 +42,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-/** Hairlines, rules and outlines are legitimately sub-grid. */
-const PX_GEOMETRY_OK = new Set(['0px', '1px', '2px', '3px']);
+/**
+ * Hairlines, rules and outlines are legitimately sub-grid, drawn inward too:
+ * `outline-offset: -2px` insets a focus ring inside a clipped control.
+ */
+const PX_GEOMETRY_OK = new Set(['0px', '1px', '2px', '3px', '-1px', '-2px', '-3px']);
 
 /** Small integers that order siblings inside one component are not page layers. */
 const LOCAL_Z_MAX = 9;
@@ -255,7 +258,16 @@ export function runRules(config) {
     for (const file of walk(join(root, dir), opts)) {
       const rel = relative(root, file).split(sep).join('/');
       const src = readFileSync(file, 'utf8');
-      const lines = src.split(/\r?\n/);
+      // A var() fallback that Prettier wrapped over several lines
+      // (`var(\n  --shadow-md,\n  0 4px 6px -1px …\n)`) is collapsed to
+      // `var(--x)` before the line rules run, keeping the line count. The
+      // single-line replacement below cannot see it, so its literals were
+      // linted as active values; the `fallback` rule checks them already.
+      const lines = src
+        .replace(/var\(\s*--[\w-]+\s*,[^()]*(?:\([^()]*\)[^()]*)*\)/g, (m) =>
+          m.includes('\n') ? 'var(--x)' + '\n'.repeat((m.match(/\n/g) ?? []).length) : m,
+        )
+        .split(/\r?\n/);
       const strip = makeCommentStripper();
 
       // ------------------------------------------------------------------
@@ -339,7 +351,8 @@ export function runRules(config) {
 
         if (enabled('spacing') && !allowed('spacing', rel)) {
           for (const m of active.matchAll(
-            /(?:^|[\s:])(?:margin|padding|gap|inset|top|right|bottom|left)(?:-[\w]+)?\s*:\s*([^;{}]+)/g
+            // Any logical longhand: `padding-inline-start` has two hyphens.
+            /(?:^|[\s:])(?:margin|padding|gap|inset|top|right|bottom|left)(?:-[\w-]+)?\s*:\s*([^;{}]+)/g
           )) {
             for (const len of m[1].matchAll(/(-?\d+(?:\.\d+)?rem)/g)) {
               if (!SPACE.has(norm(len[1]))) {

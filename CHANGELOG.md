@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The vendored design-token rules follow DRE-theme's: a wrapped `var()` fallback is no longer linted as active lengths, `-1px` to `-3px` hairlines pass, and two-hyphen logical longhands are checked against the spacing scale. Nothing in this module needed to change.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
