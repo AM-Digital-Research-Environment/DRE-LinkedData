@@ -62,6 +62,7 @@
     --container-gutter:    1rem;
     --header-height:       4.625rem;
     --scroll-offset:       calc(4.625rem + 1.5rem);
+    --sticky-top:          calc(4.625rem + 1.5rem);
     --rail-width:          21.25rem;
     --label-col:           12rem;
     --radius-sm:           0.375rem;
