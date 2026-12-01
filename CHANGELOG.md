@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **OpenAlex is an identity authority.** The publication and person syncs now write OpenAlex work (`W…`) and author (`A…`) ids, copied from Wikidata, into `dcterms:identifier`. They become `owl:sameAs` links to `https://openalex.org/…`, with a VoID linkset and a `#dataset-openalex` target, and so join the `dreLinkedData` helper's `sameAs`: the DRE theme lists them in its *Same as* row with OpenAlex's mark. A typed path (`/works/W…`) is accepted, the entity IRI is published; another host (`api.openalex.org`), a lower-case id or a query is no link. `config/identity-authorities.php` and the shared cases change in DRE SEO in the same step.
+
 ### Changed
 
 - The vendored design-token rules follow DRE-theme's: a wrapped `var()` fallback is no longer linted as active lengths, `-1px` to `-3px` hairlines pass, and two-hyphen logical longhands are checked against the spacing scale. Nothing in this module needed to change.

@@ -68,6 +68,18 @@
     {"input": "http://sws.geonames.org/2950159/about.rdf", "expected": "https://sws.geonames.org/2950159/"},
     {"input": "https://www.geonames.org/search.html?q=Berlin", "expected": null},
 
+    {"input": "https://openalex.org/W2741809807", "expected": "https://openalex.org/W2741809807"},
+    {"input": "https://openalex.org/A5078178580", "expected": "https://openalex.org/A5078178580"},
+    {"input": "http://openalex.org/works/W2741809807", "expected": "https://openalex.org/W2741809807"},
+    {"input": "https://OPENALEX.ORG/authors/A5078178580/", "expected": "https://openalex.org/A5078178580"},
+    {"input": "https://www.openalex.org/I4210166444", "expected": "https://openalex.org/I4210166444"},
+    {"input": "https://openalex.org/w2741809807", "expected": null},
+    {"input": "https://openalex.org/W0741809807", "expected": null},
+    {"input": "https://api.openalex.org/works/W2741809807", "expected": null},
+    {"input": "https://openalex.org/W2741809807?mailto=x", "expected": null},
+    {"input": "https://openalex.org/works?filter=doi:10.1/x", "expected": null},
+    {"input": "W2741809807", "expected": null},
+
     {"input": "https://doi.org/10.1017/S0021853721000372", "expected": null},
     {"input": "https://hdl.handle.net/10962/12345", "expected": null},
     {"input": "https://rdspace.uni-bayreuth.de/handle/rdspace-ubt/295", "expected": null},

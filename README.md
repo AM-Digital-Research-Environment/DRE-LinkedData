@@ -181,6 +181,7 @@ original value:
 | Library of Congress | `http://id.loc.gov/authorities/subjects/sh85149367` | the same, without `.html` |
 | GND | `https://d-nb.info/gnd/124120881` | the same |
 | VIAF, ORCID, ISNI, ROR, GeoNames | their usual URL forms | their entity IRIs |
+| OpenAlex | `https://openalex.org/W2741809807`, `…/works/W…`, `…/authors/A…` | `https://openalex.org/W…` (works, authors and its other entities) |
 
 The patterns are tolerant of how a URI was typed and strict about what it names: http or
 https, the host in any case, the `www.`, `m.` or `sws.` host the authority itself uses and a

@@ -84,4 +84,15 @@ return [
         'dataset' => 'https://www.geonames.org/',
         'uri_space' => 'https://sws.geonames.org/',
     ],
+    // OpenAlex works (W…) and authors (A…) on publications and persons, copied
+    // from their Wikidata items (P10283). One person may carry several author
+    // ids: OpenAlex splits people, and each of its records is still that
+    // person. The typed path (/works/W…) is accepted; the entity IRI has none.
+    'openalex' => [
+        'label' => 'OpenAlex',
+        'pattern' => '~^(?i:https?://(?:www\.)?openalex\.org)/(?:(?:works|authors|sources|institutions|publishers|funders|topics)/)?([WASIPFT][1-9][0-9]*)/?$~',
+        'canonical' => 'https://openalex.org/$1',
+        'dataset' => 'https://openalex.org/',
+        'uri_space' => 'https://openalex.org/',
+    ],
 ];

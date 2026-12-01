@@ -109,12 +109,12 @@ test('the authority table and the shared cases are DRE SEO\'s, byte for byte', f
     // A change to either file lands in both repositories, with both pins updated.
     $root = dirname(__DIR__);
     assertSameValue(
-        'e29e37c8381076a8deaa14aac62d25acdc99b2753c97b7c6ed7c6581974ecb5f',
+        'cce97699557cf971b5809940b5eb86e9ff6229d2ae995f36f7097e19c8bcab99',
         hash_file('sha256', $root . '/config/identity-authorities.php'),
         'config/identity-authorities.php'
     );
     assertSameValue(
-        'e17eec50b0c358fb9fd4ab5a3d334077ea3e77960d66e9d0acbc16eca0c6300f',
+        'f85ffb1622da5292f958cf86a82d767dd8f1ce09b5dc59fff05184d13a9abb0d',
         hash_file('sha256', $root . '/tests/fixtures/identity-links.json'),
         'tests/fixtures/identity-links.json'
     );
@@ -140,6 +140,7 @@ test('a resource\'s sameAs is the list DRE SEO\'s fallback gives for the same va
         $row(10, null, 'https://doi.org/10.1017/S0021853721000372'),
         $row(10, null, 'https://www.youtube.com/playlist?list=PL123'),
         $row(10, null, 'https://isni.org/isni/000000012146438X'),
+        $row(10, 'OpenAlex A5078178580', 'https://openalex.org/authors/A5078178580'),
         $row(20, '10.1000/abc#def', 'https://doi.org/10.1000/abc%23def'),
         $row(30, 'rdspace-ubt/295', 'https://rdspace.uni-bayreuth.de/handle/rdspace-ubt/295'),
     ];
@@ -148,6 +149,7 @@ test('a resource\'s sameAs is the list DRE SEO\'s fallback gives for the same va
         'http://www.wikidata.org/entity/Q1189283',
         'https://orcid.org/0000-0002-1694-233X',
         'https://isni.org/isni/000000012146438X',
+        'https://openalex.org/A5078178580',
         'https://doi.org/10.1000/abc%23def',
     ], $sameAs->of(500, 3));
 });
