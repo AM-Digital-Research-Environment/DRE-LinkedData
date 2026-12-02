@@ -129,6 +129,51 @@ namespace {
     }
 
     /**
+     * Omeka's settings as one process sees them: the whole table is loaded on
+     * the first access and cached, writes go to the cache and the shared
+     * table, and a delete of an id the cache does not hold does nothing.
+     * (Omeka\Settings\AbstractSettings in 4.2.1.) Two instances over one
+     * table are two processes, such as a dump job and an editor's request.
+     */
+    final class ProcessSettings extends \Omeka\Settings\Settings
+    {
+        /** @var array<string,mixed>|null */
+        private ?array $cache = null;
+
+        /** @param \ArrayObject<string,mixed> $table */
+        public function __construct(private readonly \ArrayObject $table)
+        {
+            parent::__construct();
+        }
+
+        public function get($id, $default = null)
+        {
+            return $this->cached()[$id] ?? $default;
+        }
+
+        public function set($id, $value): void
+        {
+            $this->cached();
+            $this->cache[$id] = $value;
+            $this->table[$id] = $value;
+        }
+
+        public function delete($id): void
+        {
+            if (!array_key_exists($id, $this->cached())) {
+                return;
+            }
+            unset($this->cache[$id], $this->table[$id]);
+        }
+
+        /** @return array<string,mixed> */
+        private function cached(): array
+        {
+            return $this->cache ??= $this->table->getArrayCopy();
+        }
+    }
+
+    /**
      * An in-memory OmekaSource. Rows are what the real queries would return:
      * visibility filtering happens in SQL, so the fixtures hold only visible
      * resources and public values (with target_visible precomputed), and the

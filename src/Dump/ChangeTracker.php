@@ -20,6 +20,12 @@ use Omeka\Settings\Settings;
  * while a dump is running may or may not be in it, so it still counts. The
  * count is approximate under concurrent writers (two requests may read the
  * same count); the date and the "out of date" verdict are not.
+ *
+ * A new dump never clears the record: {@see pending()} ignores changes older
+ * than the dump, and the next {@see flush()} starts a fresh count. Clearing it
+ * from the dump job would be read-then-delete on Omeka's settings, which a
+ * process loads once and caches, so the job would delete every change saved
+ * while it ran.
  */
 final class ChangeTracker
 {
@@ -91,19 +97,6 @@ final class ChangeTracker
             return null;
         }
         return ['since' => $record['since'], 'count' => $record['count']];
-    }
-
-    /** After a dump that started at $startedAt: forget the changes it contains. */
-    public function settle(string $startedAt): void
-    {
-        try {
-            $record = $this->read();
-            if ($record !== null && strcmp($record['last'], $startedAt) < 0) {
-                $this->settings->delete(DatasetSettings::CHANGES);
-            }
-        } catch (\Throwable) {
-            // A stale record is reconciled against the dump's state anyway.
-        }
     }
 
     /** @return array{since:string,count:int,last:string}|null */

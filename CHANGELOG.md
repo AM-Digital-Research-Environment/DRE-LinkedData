@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A change saved while a dump was generated no longer disappears from the "out of date" notice.** After publishing, the dump job cleared the change record when it predated the run. Omeka caches settings for the life of a process, so the job judged the record it had loaded when it started and deleted whatever was stored by then, every save made during the run included: the admin panel and the page block then called the new dump current. The job no longer touches the record; changes older than the dump were already ignored, and the next save starts a fresh count.
+- **A dump download's `ETag` always belongs to the file it streams.** The route read `state.json` and then opened the dump; a dump published in between, with the same compressed size, passed the size check, so a client could be sent the old checksum and answered `304` to keep the old graph. Publication now renames the files under an exclusive lock (`.publish.lock`, apart from the run lock), and the N-Triples and N-Quads routes read the state and open the file under its shared side, releasing it before they stream.
+
 ## [1.1.1] - 2026-12-02
 
 ### Changed

@@ -36,7 +36,6 @@ final class DumpGenerator
         private readonly PrefixMap $prefixes,
         private readonly LoggerInterface $logger,
         private readonly int $batchSize = 250,
-        private readonly ?ChangeTracker $changes = null,
         private readonly ?GraphMap $graphs = null,
         private readonly ?UriScheme $uris = null,
     ) {
@@ -206,7 +205,6 @@ final class DumpGenerator
                 ),
             );
             $this->store->publish($partPath, $state, $nquadsPath);
-            $this->changes?->settle($startedAt);
 
             $this->logger->info(sprintf(
                 'DRELinkedData: wrote %d triples for %d resources in %.1f s.',

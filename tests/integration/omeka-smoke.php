@@ -507,7 +507,7 @@ try {
     smokeAssert(str_contains($header($dump, 'Content-Disposition'), 'amira-linked-data.nt.gz'), 'Wrong dump filename.');
     smokeAssert($header($dump, 'ETag') === '"' . substr((string) $state->sha256, 0, 32) . '"', 'The dump ETag is its checksum when the state describes it.');
     fclose($dump->getStream());
-    // Mid-swap, the state may describe another file: the ETag must not lie.
+    // A state that describes another file (a dump replaced by hand): the ETag must not lie.
     $statePath = dirname($dumpPath) . '/state.json';
     $stateJson = (string) file_get_contents($statePath);
     file_put_contents($statePath, json_encode(['bytes' => $state->bytes + 1] + $state->toArray()));

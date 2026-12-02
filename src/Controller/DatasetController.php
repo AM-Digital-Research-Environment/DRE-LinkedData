@@ -102,30 +102,37 @@ class DatasetController extends AbstractRdfController
 
     public function dumpAction(): Response
     {
-        $state = $this->store->state();
-        return $this->streamDump($this->store->dumpPath(), $state, $state?->bytes, $state?->sha256, '.nt.gz');
+        $opened = $this->store->openPublished();
+        if ($opened === null) {
+            return $this->notFound();
+        }
+        [$state, $handle] = $opened;
+        return $this->streamDump($handle, $state, $state->bytes, $state->sha256, '.nt.gz');
     }
 
     public function dumpNquadsAction(): Response
     {
-        $state = $this->store->state();
-        // A dump written before the N-Quads file existed has no checksum for it.
-        if ($state === null || $state->nquadsSha256 === null) {
+        $opened = $this->store->openPublished(nquads: true);
+        if ($opened === null) {
             return $this->notFound();
         }
-        return $this->streamDump($this->store->nquadsPath(), $state, $state->nquadsBytes, $state->nquadsSha256, '.nq.gz');
+        [$state, $handle] = $opened;
+        // A dump written before the N-Quads file existed has no checksum for it.
+        if ($state->nquadsSha256 === null) {
+            fclose($handle);
+            return $this->notFound();
+        }
+        return $this->streamDump($handle, $state, $state->nquadsBytes, $state->nquadsSha256, '.nq.gz');
     }
 
-    private function streamDump(string $path, ?DumpState $state, ?int $bytes, ?string $sha256, string $extension): Response
+    /**
+     * @param resource $handle opened with $state by {@see DumpStore::openPublished()},
+     *                         so the state describes this file
+     */
+    private function streamDump($handle, DumpState $state, ?int $bytes, ?string $sha256, string $extension): Response
     {
-        $handle = $state !== null ? @fopen($path, 'rb') : false;
-        if ($handle === false) {
-            return $this->notFound();
-        }
-
-        // The state's checksum is the ETag only when it describes the file
-        // actually opened: while a new dump is swapped in, state.json and
-        // dump.nt.gz are renamed one after the other.
+        // The size check is a last guard, against a file replaced by hand
+        // (a restored backup, say) without its state.json.
         $stat = fstat($handle) ?: [];
         $size = (int) ($stat['size'] ?? 0);
         $mtime = (int) ($stat['mtime'] ?? 0);

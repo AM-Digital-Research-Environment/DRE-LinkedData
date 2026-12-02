@@ -329,9 +329,11 @@ the user the web server runs as, so the files it writes stay replaceable by the 
 **Swapping in.** The new state (`state.json`) is written first, then the N-Quads dump, the
 N-Triples dump and the state are renamed into place one right after the other.
 `state.json` keeps `sha256` (the N-Triples dump) and adds `nquads_sha256` and `nquads_bytes`,
-flat keys a shell loader can read as it reads `sha256`. The download's `ETag` is the dump's
-SHA-256 only when the state's byte count matches the file actually opened, so even in the
-instant between the two renames a client never gets a checksum for the wrong file.
+flat keys a shell loader can read as it reads `sha256`. The renames hold an exclusive lock
+on `.publish.lock`, and the download route reads the state and opens the file under its
+shared side, so the download's `ETag`, the dump's SHA-256, always belongs to the file it
+streams, even when two dumps have the same size. The route releases the lock before it
+streams, and the run lock is a separate file, so downloads go on while a dump is generated.
 
 To load the dump into Apache Jena Fuseki (Jena reads `.gz` directly):
 

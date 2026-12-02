@@ -62,7 +62,6 @@ final class Factory implements FactoryInterface
                 $container->get(RdfWriter::class)->prefixes(),
                 $container->get('Omeka\Logger'),
                 max(1, (int) ($config['dump']['batch_size'] ?? 250)),
-                $container->get(ChangeTracker::class),
                 $container->get(GraphMap::class),
                 $container->get(UriScheme::class)
             ),

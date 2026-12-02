@@ -11,7 +11,7 @@ use DRELinkedData\Rdf\Serializer\NTriplesSerializer;
 use DRELinkedData\Settings\DatasetSettings;
 use Omeka\Settings\Settings;
 
-function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 2, ?ChangeTracker $changes = null): DumpGenerator
+function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 2): DumpGenerator
 {
     $source = amiraSource();
     return new DumpGenerator(
@@ -21,7 +21,6 @@ function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 
         PrefixMap::withVocabularies($source->vocabularyRows),
         $logger,
         $batchSize,
-        $changes,
         new GraphMap(moduleConfig()['dump']['graphs']),
         fixtureUris()
     );
@@ -122,6 +121,74 @@ test('a second run does nothing while the first holds the lock', function (): vo
     }
 });
 
+/** Publish a one-file dump holding $ntriples, as a run would. */
+function publishDump(DumpStore $store, string $ntriples, string $at): DumpState
+{
+    $part = $store->partPath();
+    file_put_contents($part, gzencode($ntriples, 6));
+    $state = new DumpState($at, $at, bytes: (int) filesize($part), sha256: (string) hash_file('sha256', $part));
+    $store->publish($part, $state);
+    return $state;
+}
+
+test('a download opens the published state and its own file together', function (): void {
+    $dir = tempDirectory('dump-open');
+    try {
+        $store = new DumpStore($dir);
+        assertSameValue(null, $store->openPublished(), 'nothing published');
+
+        $state = publishDump($store, "<urn:a> <urn:p> \"one\" .\n", '2026-12-01T10:00:00Z');
+        $opened = $store->openPublished();
+        assertTrue($opened !== null, 'the dump opens');
+        [$read, $handle] = $opened;
+        assertSameValue($state->sha256, $read->sha256);
+        assertSameValue($state->sha256, hash('sha256', (string) stream_get_contents($handle)), 'the state describes the open file');
+        fclose($handle);
+        assertSameValue(null, $store->openPublished(nquads: true), 'no N-Quads file');
+
+        // The shared lock is released before the stream: a publication need not wait for it.
+        $lock = fopen($dir . '/.publish.lock', 'r');
+        assertTrue(flock($lock, LOCK_EX | LOCK_NB), 'the publication lock is free after opening');
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    } finally {
+        removeDirectory($dir);
+    }
+});
+
+test('a dump is not swapped in while a download pairs the state with its file', function (): void {
+    $dir = tempDirectory('dump-publish-lock');
+    try {
+        $store = new DumpStore($dir);
+        // Two dumps of the same compressed size: the size check alone cannot tell them apart.
+        $first = publishDump($store, "<urn:a> <urn:p> \"one\" .\n", '2026-12-01T10:00:00Z');
+        $second = "<urn:a> <urn:p> \"two\" .\n";
+        assertSameValue(strlen(gzencode($second, 6)), $first->bytes, 'the fixtures share a size');
+
+        // Another process (a download) holds the shared side between reading
+        // the state and opening the file.
+        $reader = proc_open(
+            [PHP_BINARY, '-n', '-r', '$h = fopen($argv[1], "r"); flock($h, LOCK_SH); echo "held\n"; usleep(700000); flock($h, LOCK_UN);', '--', $dir . '/.publish.lock'],
+            [1 => ['pipe', 'w']],
+            $pipes
+        );
+        assertTrue(is_resource($reader), 'the reader process starts');
+        assertSameValue("held\n", fgets($pipes[1]), 'the reader holds the lock');
+
+        $started = microtime(true);
+        $state = publishDump($store, $second, '2026-12-01T11:00:00Z');
+        $waited = microtime(true) - $started;
+        fclose($pipes[1]);
+        proc_close($reader);
+
+        assertTrue($waited > 0.4, sprintf('the publication waits for the reader (%.2f s)', $waited));
+        assertSameValue($state->sha256, $store->state()?->sha256, 'then swaps in');
+        assertTrue($state->sha256 !== $first->sha256);
+    } finally {
+        removeDirectory($dir);
+    }
+});
+
 test('the store reports no state without a dump, and clear() removes everything', function (): void {
     $dir = tempDirectory('dump-clear');
     $store = new DumpStore($dir . '/dre-linked-data');
@@ -174,7 +241,7 @@ test('the state reads leniently and round-trips', function (): void {
     assertSameValue(DumpState::VERSION, $state->toArray()['version']);
 });
 
-test('changes are counted once per process and settled by the next dump', function (): void {
+test('changes are counted once per process and restart after the next dump', function (): void {
     $dir = tempDirectory('dump-changes');
     try {
         $store = new DumpStore($dir);
@@ -191,42 +258,60 @@ test('changes are counted once per process and settled by the next dump', functi
         assertSameValue(['since' => $now, 'count' => 3, 'last' => $now], $settings->get(DatasetSettings::CHANGES));
         assertSameValue(['since' => $now, 'count' => 3], $tracker->pending(null), 'no dump at all: everything is pending');
 
-        // A dump that starts after the changes contains them.
+        // A dump that starts after the changes contains them; the record stays.
         $state = new DumpState('2026-10-01T11:05:00Z', '2026-10-01T11:00:00Z');
+        file_put_contents($dir . '/dump.nt.gz', gzencode(''));
+        file_put_contents($dir . '/state.json', json_encode($state->toArray()));
         assertSameValue(null, $tracker->pending($state));
-        $tracker->settle('2026-10-01T11:00:00Z');
-        assertSameValue(null, $settings->get(DatasetSettings::CHANGES), 'settled');
 
-        // A change while a dump runs is still pending afterwards.
+        // A change while the dump ran is pending, counted afresh from itself.
         $now = '2026-10-01T11:02:00Z';
         $tracker->record();
         $tracker->flush();
-        $tracker->settle('2026-10-01T11:00:00Z');
+        assertSameValue(['since' => $now, 'count' => 1, 'last' => $now], $settings->get(DatasetSettings::CHANGES));
         assertSameValue(['since' => $now, 'count' => 1], $tracker->pending($state));
 
-        // A stale record left by a run that did not settle starts afresh.
-        $settings->set(DatasetSettings::CHANGES, ['since' => '2026-09-01T00:00:00Z', 'count' => 40, 'last' => '2026-09-02T00:00:00Z']);
-        file_put_contents($dir . '/dump.nt.gz', gzencode(''));
-        file_put_contents($dir . '/state.json', json_encode($state->toArray()));
+        // Later changes add to that count.
         $now = '2026-10-02T09:00:00Z';
-        $tracker->record();
+        $tracker->record(2);
         $tracker->flush();
-        assertSameValue(['since' => $now, 'count' => 1, 'last' => $now], $settings->get(DatasetSettings::CHANGES));
+        assertSameValue(['since' => '2026-10-01T11:02:00Z', 'count' => 3], $tracker->pending($state));
     } finally {
         removeDirectory($dir);
     }
 });
 
-test('a dump run settles the changes it contains', function (): void {
-    $dir = tempDirectory('dump-settle');
+test('a change saved while a dump runs is still pending once it is published', function (): void {
+    $dir = tempDirectory('dump-interleaved');
     try {
         $store = new DumpStore($dir);
-        $settings = new Settings([DatasetSettings::CHANGES => ['since' => '2020-01-01T00:00:00Z', 'count' => 12, 'last' => '2020-01-02T00:00:00Z']]);
-        $tracker = new ChangeTracker($settings, $store);
-        $state = dumpGenerator($store, new MemoryLogger(), 2, $tracker)->generate();
+        assertTrue(dumpGenerator($store, new MemoryLogger())->generate() !== null, 'an earlier dump');
+        $table = new \ArrayObject([
+            DatasetSettings::CHANGES => ['since' => '2020-01-01T00:00:00Z', 'count' => 12, 'last' => '2020-01-02T00:00:00Z'],
+        ]);
+        // The job process: Omeka's bootstrap reads the locale, which loads
+        // and caches every setting, the old change record included.
+        $job = new ProcessSettings($table);
+        $job->get('locale');
+        assertTrue($job->get(DatasetSettings::CHANGES) !== null, 'the job holds the old record');
+
+        $saved = false;
+        $state = dumpGenerator($store, new MemoryLogger())->generate(static function () use (&$saved, $table, $store): bool {
+            if (!$saved) {
+                // An editor's request, between two batches.
+                $editor = new ChangeTracker(new ProcessSettings($table), $store);
+                $editor->record();
+                $editor->flush();
+                $saved = true;
+            }
+            return false;
+        });
         assertTrue($state !== null);
-        assertSameValue(null, $settings->get(DatasetSettings::CHANGES));
-        assertSameValue(null, $tracker->pending($state));
+        assertTrue($saved, 'the editor saved during the run');
+
+        // Any later request sees the save as newer than the dump.
+        $pending = (new ChangeTracker(new ProcessSettings($table), $store))->pending($store->state());
+        assertSameValue(1, $pending['count'] ?? null, 'the save is still pending');
     } finally {
         removeDirectory($dir);
     }

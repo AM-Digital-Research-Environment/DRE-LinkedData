@@ -15,16 +15,17 @@ namespace DRELinkedData\Dump;
  *   files/dre-linked-data/state.json        what the last successful run produced
  *   files/dre-linked-data/.dump-*.part      a dump being written
  *   files/dre-linked-data/.lock             held while a run is in progress
+ *   files/dre-linked-data/.publish.lock     held while a finished run is swapped in
  *
  * A run writes to part files, writes the new state to a part file too, then
  * renames the N-Quads dump, the N-Triples dump and the state into place one
- * right after the other, so a
- * reader sees either the previous dump or the new one, never half of one. In
- * the instant between the two renames the state may describe the other file;
- * the dump route checks the size before trusting the state's checksum as its
- * ETag ({@see \DRELinkedData\Controller\DatasetController::dumpAction()}). The
- * dot-files are refused by the web server's hidden-file rule, so an
- * in-progress dump is never served.
+ * right after the other, so a reader sees either the previous dump or the new
+ * one, never half of one. The renames hold the publication lock exclusively,
+ * and the dump route reads the state and opens the file under its shared side
+ * ({@see openPublished()}), so the state's checksum, the route's ETag, always
+ * describes the file it streams. That lock is apart from the run lock: a run
+ * takes minutes, and downloads go on meanwhile. The dot-files are refused by
+ * the web server's hidden-file rule, so an in-progress dump is never served.
  */
 final class DumpStore
 {
@@ -33,6 +34,7 @@ final class DumpStore
     private const NQUADS = 'dump.nq.gz';
     private const STATE = 'state.json';
     private const LOCK = '.lock';
+    private const PUBLISH_LOCK = '.publish.lock';
 
     private readonly string $directory;
 
@@ -126,6 +128,54 @@ final class DumpStore
             @unlink($statePart);
             throw new \RuntimeException('Unable to write the dump state in ' . $this->directory);
         }
+        $lock = @fopen($this->directory . '/' . self::PUBLISH_LOCK, 'c');
+        if ($lock === false) {
+            @unlink($statePart);
+            throw new \RuntimeException('Unable to open the publication lock file in ' . $this->directory);
+        }
+        // Waits only for readers between reading the state and opening a file.
+        flock($lock, LOCK_EX);
+        try {
+            $this->swapIn($partPath, $statePart, $nquadsPartPath);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /**
+     * The published state and a handle on the file it describes, opened
+     * together under the publication lock so a dump swapped in meanwhile
+     * cannot pair the old state with the new file. The lock is released
+     * before this returns: streaming the file holds nothing, and a new dump
+     * renamed over it leaves the open handle on the old one.
+     *
+     * Without the lock file (no dump published since it was introduced) or
+     * with an unreadable one, it opens the files without locking.
+     *
+     * @return array{0:DumpState,1:resource}|null null when there is no dump,
+     *                                             or its file cannot be opened
+     */
+    public function openPublished(bool $nquads = false): ?array
+    {
+        $lock = @fopen($this->directory . '/' . self::PUBLISH_LOCK, 'r');
+        if ($lock !== false) {
+            flock($lock, LOCK_SH);
+        }
+        try {
+            $state = $this->state();
+            $handle = $state !== null ? @fopen($nquads ? $this->nquadsPath() : $this->dumpPath(), 'rb') : false;
+        } finally {
+            if ($lock !== false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
+        return $state !== null && $handle !== false ? [$state, $handle] : null;
+    }
+
+    private function swapIn(string $partPath, string $statePart, ?string $nquadsPartPath): void
+    {
         if ($nquadsPartPath !== null && !@rename($nquadsPartPath, $this->nquadsPath())) {
             @unlink($statePart);
             throw new \RuntimeException('Unable to move the new N-Quads dump into place at ' . $this->nquadsPath());
