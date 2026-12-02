@@ -102,6 +102,7 @@
     --z-stage:             290;
     --z-modal:             300;
     --z-tooltip:           500;
+    --panel-radius:        0.75rem;
     --font-display:        "Spectral", Georgia, "Times New Roman", serif;
     --font-body:           "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono:           ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monaco, consolas, monospace;
@@ -173,7 +174,7 @@
     --masthead-hair:         #dbd7d1;
     --masthead-sunken:       #f3f0eb;
     --masthead-field-bg:     #fdfcf9;
-    --masthead-field-border: #bfbab3;
+    --masthead-field-border: #8b857f;
     --flag:                  #007a50;
     --numeral:               #261d15;
     --cta-bg:                #007a50;
@@ -201,6 +202,10 @@
     --shadow-md:             0 4px 6px -1px rgba(42, 28, 16, 0.14), 0 2px 4px -2px rgba(52, 37, 26, 0.07);
     --shadow-lg:             0 10px 15px -3px rgba(42, 28, 16, 0.14), 0 4px 6px -4px rgba(52, 37, 26, 0.07);
     --shadow-xl:             0 20px 25px -5px rgba(42, 28, 16, 0.14), 0 10px 10px -5px rgba(52, 37, 26, 0.07);
+    --panel-bg:              #fdfcf9;
+    --panel-border-color:    #dbd7d1;
+    --panel-border:          1px solid #dbd7d1;
+    --panel-shadow:          0 1px 3px 0  rgba(42, 28, 16, 0.14), 0 1px 2px -1px rgba(52, 37, 26, 0.07);
   }
 
   /* Dark, by system preference unless the visitor explicitly chose light. */
@@ -261,7 +266,7 @@
       --masthead-hair:         #2c3531;
       --masthead-sunken:       #070d0a;
       --masthead-field-bg:     #070d0a;
-      --masthead-field-border: #49534e;
+      --masthead-field-border: #66726c;
       --flag:                  #4da67b;
       --numeral:               #f6f5f1;
       --cta-bg:                #4da67b;
@@ -289,6 +294,10 @@
       --shadow-md:             0 6px 16px -4px rgba(0, 0, 0, 0.3), 0 4px 8px -4px rgba(0, 0, 0, 0.3);
       --shadow-lg:             0 12px 28px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -8px rgba(0, 0, 0, 0.24);
       --shadow-xl:             0 20px 40px -12px rgba(0, 0, 0, 0.5), 0 12px 24px -8px rgba(0, 0, 0, 0.3);
+      --panel-bg:              #151d19;
+      --panel-border-color:    #2c3531;
+      --panel-border:          1px solid #2c3531;
+      --panel-shadow:          0 2px 6px -1px rgba(0, 0, 0, 0.22), 0 2px 4px -2px rgba(0, 0, 0, 0.14);
     }
   }
 
@@ -353,7 +362,7 @@
     --masthead-hair:         #2c3531;
     --masthead-sunken:       #070d0a;
     --masthead-field-bg:     #070d0a;
-    --masthead-field-border: #49534e;
+    --masthead-field-border: #66726c;
     --flag:                  #4da67b;
     --numeral:               #f6f5f1;
     --cta-bg:                #4da67b;
@@ -381,6 +390,10 @@
     --shadow-md:             0 6px 16px -4px rgba(0, 0, 0, 0.3), 0 4px 8px -4px rgba(0, 0, 0, 0.3);
     --shadow-lg:             0 12px 28px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -8px rgba(0, 0, 0, 0.24);
     --shadow-xl:             0 20px 40px -12px rgba(0, 0, 0, 0.5), 0 12px 24px -8px rgba(0, 0, 0, 0.3);
+    --panel-bg:              #151d19;
+    --panel-border-color:    #2c3531;
+    --panel-border:          1px solid #2c3531;
+    --panel-shadow:          0 2px 6px -1px rgba(0, 0, 0, 0.22), 0 2px 4px -2px rgba(0, 0, 0, 0.14);
   }
 
   :root[data-theme="light"] {
@@ -439,7 +452,7 @@
     --masthead-hair:         #dbd7d1;
     --masthead-sunken:       #f3f0eb;
     --masthead-field-bg:     #fdfcf9;
-    --masthead-field-border: #bfbab3;
+    --masthead-field-border: #8b857f;
     --flag:                  #007a50;
     --numeral:               #261d15;
     --cta-bg:                #007a50;
@@ -467,5 +480,9 @@
     --shadow-md:             0 4px 6px -1px rgba(42, 28, 16, 0.14), 0 2px 4px -2px rgba(52, 37, 26, 0.07);
     --shadow-lg:             0 10px 15px -3px rgba(42, 28, 16, 0.14), 0 4px 6px -4px rgba(52, 37, 26, 0.07);
     --shadow-xl:             0 20px 25px -5px rgba(42, 28, 16, 0.14), 0 10px 10px -5px rgba(52, 37, 26, 0.07);
+    --panel-bg:              #fdfcf9;
+    --panel-border-color:    #dbd7d1;
+    --panel-border:          1px solid #dbd7d1;
+    --panel-shadow:          0 1px 3px 0  rgba(42, 28, 16, 0.14), 0 1px 2px -1px rgba(52, 37, 26, 0.07);
   }
 }

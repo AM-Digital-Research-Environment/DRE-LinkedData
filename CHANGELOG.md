@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The vendored design-token rules and table follow DRE-theme's. The token lint's comment stripper no longer reads a `//` comment that names a glob (`// see asset/img/*.svg`) as the start of a block comment that never closes, which left the lint blind to the rest of such a file. The table gains `--sticky-top` and the five `--panel-*` tokens it was missing, and the masthead field border is darker in both themes. Nothing in this module needed to change.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

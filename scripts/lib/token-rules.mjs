@@ -92,24 +92,36 @@ function* walk(dir, opts) {
   }
 }
 
-/** Strip `//` and `/* *\/` comments from a line, tracking block state across lines. */
+/**
+ * Strip `//` and `/* *\/` comments from a line, tracking block state across lines.
+ *
+ * Scanned left to right, so whichever opener comes first wins: a `//` comment
+ * that names a glob (`// see asset/img/*.svg`) is a line comment, not the start
+ * of a block that never closes and blinds the lint to the rest of the file.
+ * `://` is not a line comment, so a URL survives.
+ */
 function makeCommentStripper() {
   let inBlock = false;
   return (line) => {
-    let code = line;
-    if (inBlock) {
-      const end = code.indexOf('*/');
-      if (end === -1) return '';
-      code = code.slice(end + 2);
-      inBlock = false;
+    let code = '';
+    let i = 0;
+    while (i < line.length) {
+      if (inBlock) {
+        const end = line.indexOf('*/', i);
+        if (end === -1) return code;
+        i = end + 2;
+        inBlock = false;
+        continue;
+      }
+      if (line.startsWith('/*', i)) {
+        inBlock = true;
+        i += 2;
+        continue;
+      }
+      if (line.startsWith('//', i) && line[i - 1] !== ':') return code;
+      code += line[i++];
     }
-    code = code.replace(/\/\*.*?\*\//g, '');
-    const open = code.indexOf('/*');
-    if (open !== -1) {
-      code = code.slice(0, open);
-      inBlock = true;
-    }
-    return code.replace(/(^|[^:])\/\/.*$/, '$1');
+    return code;
   };
 }
 
