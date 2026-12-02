@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-02
+
 ### Changed
 
 - The vendored design-token rules and table follow DRE-theme's. The token lint's comment stripper no longer reads a `//` comment that names a glob (`// see asset/img/*.svg`) as the start of a block comment that never closes, which left the lint blind to the rest of such a file. The table gains `--sticky-top` and the five `--panel-*` tokens it was missing, and the masthead field border is darker in both themes. Nothing in this module needed to change.
@@ -420,7 +422,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v0.8.1...v1.0.0
 [0.8.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v0.8.0...v0.8.1
