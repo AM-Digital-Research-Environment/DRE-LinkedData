@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The ICDL item sets are excluded out of the box.** `scope.exclude_item_set_ids` now ships with AMIRA's two ICDL sets, 51693 (*ICDL Bibliographic Database*) and 51694 (*GDO Roundtables and Symposia*), created on the instance for the separate `icdl` site, so no `local.config.php` entry is needed before the ICDL records are imported.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

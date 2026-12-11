@@ -154,10 +154,14 @@ return [
             // Item sets that belong to another site of the instance and are
             // never published here: the sets themselves, their items and those
             // items' media are left out of /resource/{id}, the dumps and the
-            // VoID counts, and links to them are dropped. AMIRA lists the ICDL
-            // bibliography's two item sets (MongoDB2OmekaS issue 50) in
-            // config/local.config.php once the import has created them.
-            'exclude_item_set_ids' => [],
+            // VoID counts, and links to them are dropped. On AMIRA these are the
+            // ICDL bibliography's two item sets, which belong to the separate
+            // icdl site (MongoDB2OmekaS issue 50). Another instance replaces
+            // the list (MergeReplaceKey) in its config/local.config.php.
+            'exclude_item_set_ids' => [
+                51693, // ICDL Bibliographic Database
+                51694, // GDO Roundtables and Symposia
+            ],
         ],
         'projection' => [
             // Never published, even when a value is marked public: the sync's

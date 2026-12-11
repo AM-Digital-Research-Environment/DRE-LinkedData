@@ -658,6 +658,12 @@ try {
         {
             return null;
         }
+
+        // In no item set: the shipped exclusion list (the ICDL sets) spares it.
+        public function itemSets()
+        {
+            return [];
+        }
     };
     $linked = $helper($publicItem);
     smokeAssert(array_keys($linked) === ['uri', 'page', 'sameAs', 'downloads'], 'dreLinkedData() keys: ' . json_encode(array_keys($linked)));
@@ -696,6 +702,33 @@ try {
     smokeAssert($scopedHelper($excludedItem) === [], 'dreLinkedData() must be empty for an item in an excluded set.');
     $otherScope = new LinkedData($services->get(UriScheme::class), $services->get(SameAs::class), static fn (): array => [], [99]);
     smokeAssert(($otherScope($excludedItem)['uri'] ?? null) === $base . '/resource/7', 'An item outside the excluded sets keeps its identity.');
+    // The shipped config excludes AMIRA's ICDL sets: a record in one has no identity.
+    $icdlItem = new class extends Omeka\Api\Representation\ItemRepresentation {
+        public function __construct()
+        {
+        }
+
+        public function id()
+        {
+            return 8;
+        }
+
+        public function isPublic()
+        {
+            return true;
+        }
+
+        public function resourceTemplate()
+        {
+            return null;
+        }
+
+        public function itemSets()
+        {
+            return [51693 => null];
+        }
+    };
+    smokeAssert($helper($icdlItem) === [], 'dreLinkedData() must be empty for an ICDL record under the shipped config.');
     $dataset = $helper()->dataset();
     smokeAssert(array_keys($dataset) === ['uri', 'void', 'landingPage', 'title', 'description', 'licence', 'publisher', 'modified', 'triples', 'entities', 'distributions', 'sparqlEndpoint'], 'dataset() keys: ' . json_encode(array_keys($dataset)));
     smokeAssert($dataset['uri'] === $base . '/linked-data/void#dataset' && $dataset['title'] === 'AMIRA Smoke' && $dataset['triples'] === $state->triples, 'dataset(): ' . json_encode($dataset));
