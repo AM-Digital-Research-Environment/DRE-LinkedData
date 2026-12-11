@@ -296,6 +296,18 @@ try {
     smokeAssert($source->pagesWithBlock('dreLinkedData', 1) === [['site_id' => 1, 'site_slug' => 'amira', 'page_slug' => 'data']], 'Only public pages of public sites carry the block: ' . json_encode($source->pagesWithBlock('dreLinkedData', 1)));
     smokeAssert($source->idsAfter(3, 1) === [4], 'Keyset paging failed.');
 
+    // Excluded item sets go with their items and those items' media. Item 1
+    // joins set 12 for this block only, so its public scan (4) is covered.
+    $connection->insert('item_item_set', ['item_id' => 1, 'item_set_id' => 12]);
+    $scoped = new OmekaSource($connection, [12, 0, 12]);
+    smokeAssert($scoped->idsAfter(0, 100) === [3, 7, 10], 'Excluded sets, their items and media must not be visible: ' . json_encode($scoped->idsAfter(0, 100)));
+    smokeAssert(!$scoped->isVisible(11) && !$scoped->isVisible(12) && !$scoped->isVisible(4), 'isVisible() must honour the excluded item sets.');
+    $linkToExcluded = array_values(array_filter($scoped->values([7]), static fn (array $v): bool => (int) $v['value_resource_id'] === 1));
+    smokeAssert(count($linkToExcluded) === 1 && (int) $linkToExcluded[0]['target_visible'] === 0, 'A link to an excluded item must not be visible.');
+    smokeAssert(array_column($scoped->itemSetMemberships([1, 7]), 'item_set_id') == [3], 'Memberships of an excluded set must be dropped.');
+    smokeAssert((new OmekaSource($connection, []))->idsAfter(0, 100) === [1, 3, 4, 7, 10, 11, 12], 'An empty exclusion list must change nothing.');
+    $connection->delete('item_item_set', ['item_id' => 1, 'item_set_id' => 12]);
+
     // Vocabulary lookups fetch only the ids asked for, each at most once.
     $queries = new Doctrine\DBAL\Logging\DebugStack();
     $connection->getConfiguration()->setSQLLogger($queries);

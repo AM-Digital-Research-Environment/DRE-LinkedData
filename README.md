@@ -548,6 +548,16 @@ names, alternative labels, derived links and interval bounds of the projection â
 are in the `dre_linked_data` block of
 `config/module.config.php`, overridable key by key from Omeka's `config/local.config.php`.
 
+`scope.exclude_item_set_ids` (empty by default) withholds whole item sets that belong to
+another site of the instance: the sets, their items and those items' media are never
+described, dumped or counted, `/resource/{id}` answers 404 for them, and links to them are
+dropped like links to private records. AMIRA lists the ICDL bibliography's two item sets
+there, so the separate ICDL site never enters the AMIRA dataset:
+
+```php
+'dre_linked_data' => ['scope' => ['exclude_item_set_ids' => [/* ICDL set ids */]]],
+```
+
 ## Project layout
 
 ```

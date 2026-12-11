@@ -14,6 +14,12 @@ use Doctrine\DBAL\Connection;
  * themselves, and a link to a resource that is not visible is dropped rather
  * than downgraded to a literal, so not even a private item's id leaks.
  *
+ * Item sets listed in $excludedItemSetIds are withheld altogether, with
+ * their items and those items' media: they belong to another site of the
+ * instance (the ICDL bibliography on AMIRA) and are not part of this
+ * dataset. The same predicate covers the dump, the VoID counts and
+ * `/resource/{id}`, so an excluded record is simply not found.
+ *
  * Plain DBAL rather than the API: describing a batch of 250 resources is a
  * handful of queries instead of 250 hydrated representations. Ids are always
  * inlined as cast integers — PDO's emulated prepares cannot bind lists, and
@@ -43,8 +49,15 @@ class OmekaSource
     /** @var array<string,int[]> class IRI list => class ids */
     private array $classIdsByIris = [];
 
-    public function __construct(private readonly Connection $connection)
+    /** @var int[] item sets withheld with their items and media */
+    private readonly array $excludedItemSetIds;
+
+    /** @param int[] $excludedItemSetIds */
+    public function __construct(private readonly Connection $connection, array $excludedItemSetIds = [])
     {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $excludedItemSetIds), static fn (int $id): bool => $id > 0)));
+        sort($ids);
+        $this->excludedItemSetIds = $ids;
     }
 
     /**
@@ -67,7 +80,7 @@ class OmekaSource
                     r.created, r.modified
              FROM resource r
              LEFT JOIN resource_template rt ON rt.id = r.resource_template_id
-             WHERE r.id IN (' . self::idList($ids) . ') AND ' . self::visible('r') . '
+             WHERE r.id IN (' . self::idList($ids) . ') AND ' . $this->visible('r') . '
              ORDER BY r.id',
             self::TYPE_PARAMS
         );
@@ -88,7 +101,7 @@ class OmekaSource
     {
         $rows = $this->connection->fetchAllAssociative(
             'SELECT r.id FROM resource r
-             WHERE r.id > ' . max(0, $afterId) . ' AND ' . self::visible('r') . '
+             WHERE r.id > ' . max(0, $afterId) . ' AND ' . $this->visible('r') . '
              ORDER BY r.id LIMIT ' . max(1, $limit),
             self::TYPE_PARAMS
         );
@@ -111,7 +124,7 @@ class OmekaSource
         }
         return $this->connection->fetchAllAssociative(
             'SELECT v.resource_id, v.property_id, v.type, v.lang, v.value, v.uri, v.value_resource_id,
-                    CASE WHEN t.id IS NOT NULL AND ' . self::visible('t') . ' THEN 1 ELSE 0 END AS target_visible,
+                    CASE WHEN t.id IS NOT NULL AND ' . $this->visible('t') . ' THEN 1 ELSE 0 END AS target_visible,
                     t.resource_class_id AS target_class_id
              FROM value v
              LEFT JOIN resource t ON t.id = v.value_resource_id
@@ -136,7 +149,7 @@ class OmekaSource
             'SELECT iis.item_id, iis.item_set_id
              FROM item_item_set iis
              JOIN resource s ON s.id = iis.item_set_id
-             WHERE iis.item_id IN (' . self::idList($itemIds) . ') AND s.is_public = 1
+             WHERE iis.item_id IN (' . self::idList($itemIds) . ') AND s.is_public = 1' . $this->notExcluded('iis.item_set_id') . '
              ORDER BY iis.item_id, iis.item_set_id'
         );
     }
@@ -374,12 +387,32 @@ class OmekaSource
      * SQL predicate: resource alias $alias is visible to an anonymous reader.
      * Expects the :item, :itemSet and :media parameters to be bound.
      */
-    private static function visible(string $alias): string
+    private function visible(string $alias): string
     {
-        return "({$alias}.is_public = 1 AND ({$alias}.resource_type IN (:item, :itemSet)
+        $item = $this->notInExcludedSet("{$alias}.id", "{$alias}_x");
+        $media = $this->notInExcludedSet("{$alias}_i.id", "{$alias}_mx");
+        return "({$alias}.is_public = 1 AND (({$alias}.resource_type = :item{$item})
+            OR ({$alias}.resource_type = :itemSet" . $this->notExcluded("{$alias}.id") . ")
             OR ({$alias}.resource_type = :media AND EXISTS (
                 SELECT 1 FROM media {$alias}_m JOIN resource {$alias}_i ON {$alias}_i.id = {$alias}_m.item_id
-                WHERE {$alias}_m.id = {$alias}.id AND {$alias}_i.is_public = 1))))";
+                WHERE {$alias}_m.id = {$alias}.id AND {$alias}_i.is_public = 1{$media}))))";
+    }
+
+    /** SQL fragment (empty, or starting with AND): $column is not an excluded item set. */
+    private function notExcluded(string $column): string
+    {
+        return $this->excludedItemSetIds
+            ? " AND {$column} NOT IN (" . self::idList($this->excludedItemSetIds) . ')'
+            : '';
+    }
+
+    /** SQL fragment (empty, or starting with AND): item $column belongs to no excluded item set. */
+    private function notInExcludedSet(string $column, string $alias): string
+    {
+        return $this->excludedItemSetIds
+            ? " AND NOT EXISTS (SELECT 1 FROM item_item_set {$alias} WHERE {$alias}.item_id = {$column}
+                AND {$alias}.item_set_id IN (" . self::idList($this->excludedItemSetIds) . '))'
+            : '';
     }
 
     /**

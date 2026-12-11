@@ -150,6 +150,15 @@ return [
 
     // ── Instance configuration (override via config/local.config.php) ───────
     'dre_linked_data' => [
+        'scope' => [
+            // Item sets that belong to another site of the instance and are
+            // never published here: the sets themselves, their items and those
+            // items' media are left out of /resource/{id}, the dumps and the
+            // VoID counts, and links to them are dropped. AMIRA lists the ICDL
+            // bibliography's two item sets (MongoDB2OmekaS issue 50) in
+            // config/local.config.php once the import has created them.
+            'exclude_item_set_ids' => [],
+        ],
         'projection' => [
             // Never published, even when a value is marked public: the sync's
             // reconciliation key, the data-sensitivity level and internal

@@ -39,7 +39,10 @@ final class Factory implements FactoryInterface
         $config = $container->get('Config')['dre_linked_data'] ?? [];
 
         return match ($requestedName) {
-            OmekaSource::class => new OmekaSource($container->get('Omeka\Connection')),
+            OmekaSource::class => new OmekaSource(
+                $container->get('Omeka\Connection'),
+                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? []))
+            ),
             UriScheme::class => new UriScheme(
                 self::baseUri($container),
                 static fn (): ?string => $container->get(DefaultSite::class)->slug()
