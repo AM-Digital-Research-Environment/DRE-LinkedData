@@ -52,12 +52,30 @@ class OmekaSource
     /** @var int[] item sets withheld with their items and media */
     private readonly array $excludedItemSetIds;
 
+    /** Site id allowlist (null = all sites on the installation). */
+    private readonly ?int $siteId;
+
     /** @param int[] $excludedItemSetIds */
-    public function __construct(private readonly Connection $connection, array $excludedItemSetIds = [])
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        array $excludedItemSetIds = [],
+        ?int $siteId = null,
+    ) {
         $ids = array_values(array_unique(array_filter(array_map('intval', $excludedItemSetIds), static fn (int $id): bool => $id > 0)));
         sort($ids);
         $this->excludedItemSetIds = $ids;
+        $this->siteId = ($siteId !== null && $siteId > 0) ? $siteId : null;
+    }
+
+    public function siteId(): ?int
+    {
+        return $this->siteId;
+    }
+
+    /** @return int[] */
+    public function excludedItemSetIds(): array
+    {
+        return $this->excludedItemSetIds;
     }
 
     /**
@@ -149,7 +167,9 @@ class OmekaSource
             'SELECT iis.item_id, iis.item_set_id
              FROM item_item_set iis
              JOIN resource s ON s.id = iis.item_set_id
-             WHERE iis.item_id IN (' . self::idList($itemIds) . ') AND s.is_public = 1' . $this->notExcluded('iis.item_set_id') . '
+             WHERE iis.item_id IN (' . self::idList($itemIds) . ') AND s.is_public = 1'
+                . $this->notExcluded('iis.item_set_id')
+                . $this->itemSetInSite('iis.item_set_id', 'iis_ss', 'iis_si') . '
              ORDER BY iis.item_id, iis.item_set_id'
         );
     }
@@ -269,7 +289,10 @@ class OmekaSource
              FROM item_item_set iis
              JOIN resource i ON i.id = iis.item_id
              WHERE iis.item_set_id IN (' . self::idList($itemSetIds) . ')
-               AND i.is_public = 1 AND i.resource_class_id IN (' . self::idList($classIds) . ')
+               AND i.is_public = 1 AND i.resource_class_id IN (' . self::idList($classIds) . ')'
+                . $this->notExcluded('iis.item_set_id')
+                . $this->inSite('i.id', 'i_s')
+                . $this->notInExcludedSet('i.id', 'i_x') . '
              ORDER BY iis.item_set_id'
         );
         return array_map(static fn (array $row): int => (int) $row['item_set_id'], $rows);
@@ -314,18 +337,22 @@ class OmekaSource
 
     /**
      * Public site pages that contain a block of the given layout, the pages
-     * of the preferred site first.
+     * of the preferred site first (or restricted to that site when
+     * `$restrictToPreferred` is true).
      *
      * @return array<int,array{site_id:int,site_slug:string,page_slug:string}>
      */
-    public function pagesWithBlock(string $layout, ?int $preferredSiteId = null): array
+    public function pagesWithBlock(string $layout, ?int $preferredSiteId = null, bool $restrictToPreferred = false): array
     {
+        $siteClause = ($restrictToPreferred && $preferredSiteId !== null && $preferredSiteId > 0)
+            ? ' AND s.id = ' . $preferredSiteId
+            : '';
         $rows = $this->connection->fetchAllAssociative(
             'SELECT DISTINCT s.id AS site_id, s.slug AS site_slug, p.slug AS page_slug, p.id AS page_id
              FROM site_page_block b
              JOIN site_page p ON p.id = b.page_id
              JOIN site s ON s.id = p.site_id
-             WHERE b.layout = ' . $this->connection->quote($layout) . ' AND p.is_public = 1 AND s.is_public = 1
+             WHERE b.layout = ' . $this->connection->quote($layout) . ' AND p.is_public = 1 AND s.is_public = 1' . $siteClause . '
              ORDER BY s.id, p.id'
         );
         $pages = array_map(static fn (array $row): array => [
@@ -384,18 +411,45 @@ class OmekaSource
     }
 
     /**
-     * SQL predicate: resource alias $alias is visible to an anonymous reader.
+     * SQL predicate: resource alias $alias is visible to an anonymous reader
+     * within the dataset's site scope and exclusion list.
      * Expects the :item, :itemSet and :media parameters to be bound.
      */
     private function visible(string $alias): string
     {
-        $item = $this->notInExcludedSet("{$alias}.id", "{$alias}_x");
-        $media = $this->notInExcludedSet("{$alias}_i.id", "{$alias}_mx");
+        $item = $this->inSite("{$alias}.id", "{$alias}_s") . $this->notInExcludedSet("{$alias}.id", "{$alias}_x");
+        $itemSet = $this->notExcluded("{$alias}.id") . $this->itemSetInSite("{$alias}.id", "{$alias}_ss", "{$alias}_si");
+        $media = $this->inSite("{$alias}_i.id", "{$alias}_ms") . $this->notInExcludedSet("{$alias}_i.id", "{$alias}_mx");
         return "({$alias}.is_public = 1 AND (({$alias}.resource_type = :item{$item})
-            OR ({$alias}.resource_type = :itemSet" . $this->notExcluded("{$alias}.id") . ")
+            OR ({$alias}.resource_type = :itemSet{$itemSet})
             OR ({$alias}.resource_type = :media AND EXISTS (
                 SELECT 1 FROM media {$alias}_m JOIN resource {$alias}_i ON {$alias}_i.id = {$alias}_m.item_id
                 WHERE {$alias}_m.id = {$alias}.id AND {$alias}_i.is_public = 1{$media}))))";
+    }
+
+    /** SQL fragment (empty, or starting with AND): item $column belongs to the scoped site. */
+    private function inSite(string $column, string $alias): string
+    {
+        return $this->siteId !== null
+            ? " AND EXISTS (SELECT 1 FROM item_site {$alias} WHERE {$alias}.item_id = {$column} AND {$alias}.site_id = {$this->siteId})"
+            : '';
+    }
+
+    /**
+     * SQL fragment (empty, or starting with AND): item set $column is assigned
+     * to the scoped site OR contains at least one public item in the scoped site
+     * (so authority/vocabulary item sets used by the site's items stay visible).
+     */
+    private function itemSetInSite(string $column, string $siteSetAlias, string $itemSetAlias): string
+    {
+        if ($this->siteId === null) {
+            return '';
+        }
+        return " AND (EXISTS (SELECT 1 FROM site_item_set {$siteSetAlias} WHERE {$siteSetAlias}.item_set_id = {$column} AND {$siteSetAlias}.site_id = {$this->siteId})"
+            . " OR EXISTS (SELECT 1 FROM item_item_set {$itemSetAlias}"
+            . " JOIN item_site {$itemSetAlias}_s ON {$itemSetAlias}_s.item_id = {$itemSetAlias}.item_id"
+            . " JOIN resource {$itemSetAlias}_r ON {$itemSetAlias}_r.id = {$itemSetAlias}.item_id"
+            . " WHERE {$itemSetAlias}.item_set_id = {$column} AND {$itemSetAlias}_s.site_id = {$this->siteId} AND {$itemSetAlias}_r.is_public = 1))";
     }
 
     /** SQL fragment (empty, or starting with AND): $column is not an excluded item set. */

@@ -151,6 +151,19 @@ class Module extends AbstractModule
             return null;
         }
 
+        // Only negotiate on the dataset's own site (when site-scoped) and for
+        // records that actually have an RDF document: off-site, excluded and
+        // private pages stay plain HTML without Vary: Accept.
+        $services = $this->getServiceLocator();
+        $siteSlug = (string) $match->getParam('site-slug', '');
+        $datasetSlug = $services->get(Service\DefaultSite::class)->slug();
+        if ($siteSlug !== '' && $datasetSlug !== null && $siteSlug !== $datasetSlug) {
+            return null;
+        }
+        if (!$services->get(OmekaSource::class)->isVisible($id)) {
+            return null;
+        }
+
         // The page now varies by Accept, whichever way this goes.
         $response->getHeaders()->addHeaderLine('Vary', 'Accept');
         $accept = $request->getHeaders()->get('Accept');
@@ -159,12 +172,7 @@ class Module extends AbstractModule
             return null;
         }
 
-        // Only towards a document that exists: a private record, or one in an
-        // excluded item set (another site's), keeps its HTML page.
-        if (!$this->getServiceLocator()->get(OmekaSource::class)->isVisible($id)) {
-            return null;
-        }
-        $uris = $this->getServiceLocator()->get(UriScheme::class);
+        $uris = $services->get(UriScheme::class);
         $response->setStatusCode(303);
         $headers = $response->getHeaders();
         $headers->addHeaderLine('Location', $uris->resourceDocument($id, $format));
@@ -298,16 +306,63 @@ class Module extends AbstractModule
     {
         try {
             $request = $event->getParam('request');
-            if ($request !== null && $request->getOperation() === 'create') {
-                $entity = $event->getParam('response')?->getContent();
-                if (is_object($entity) && method_exists($entity, 'isPublic') && !$entity->isPublic()) {
-                    return;
-                }
+            $operation = $request !== null ? (string) $request->getOperation() : '';
+            $entity = $event->getParam('response')?->getContent();
+            if ($operation === 'create' && is_object($entity) && method_exists($entity, 'isPublic') && !$entity->isPublic()) {
+                return;
+            }
+            if (is_object($entity) && $this->isOffScopeEntity($entity)) {
+                return;
             }
             $this->getServiceLocator()->get(ChangeTracker::class)->record();
         } catch (\Throwable) {
             // Never let staleness tracking break a save.
         }
+    }
+
+    /**
+     * Whether a Doctrine entity saved by Omeka provably lies outside the
+     * dataset's site scope or inside an excluded item set, so saving it cannot
+     * change the published graph. Fail-closed (returns false) when ambiguous.
+     */
+    private function isOffScopeEntity(object $entity): bool
+    {
+        $source = $this->getServiceLocator()->get(OmekaSource::class);
+        $siteId = $source->siteId();
+        $excluded = $source->excludedItemSetIds();
+
+        if ($entity instanceof \Omeka\Entity\ItemSet) {
+            $id = $entity->getId();
+            if ($id !== null && in_array((int) $id, $excluded, true)) {
+                return true;
+            }
+            return false;
+        }
+
+        $item = $entity instanceof \Omeka\Entity\Media ? $entity->getItem() : $entity;
+        if (!$item instanceof \Omeka\Entity\Item) {
+            return false;
+        }
+
+        if ($excluded !== []) {
+            foreach ($item->getItemSets() as $set) {
+                if (in_array((int) $set->getId(), $excluded, true)) {
+                    return true;
+                }
+            }
+        }
+        if ($siteId !== null) {
+            $sites = $item->getSites();
+            if ($sites->count() > 0) {
+                foreach ($sites as $site) {
+                    if ((int) $site->getId() === $siteId) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     // ─── Module configuration form ──────────────────────────────────────────
@@ -329,9 +384,17 @@ class Module extends AbstractModule
             $effectiveBase = Factory::baseUri($services);
             $form->get(DatasetSettings::BASE_URI)->setAttribute('placeholder', $effectiveBase);
             $summary = $services->get(DatasetSummary::class)->build($services->get(DatasetSettings::class));
+            $source = $services->get(OmekaSource::class);
+            $defaultSite = $services->get(Service\DefaultSite::class);
             $status = $renderer->partial('dre-linked-data/admin/status', [
                 'summary' => $summary,
                 'baseUriWarnings' => self::baseUriWarnings((string) $settings->get(DatasetSettings::BASE_URI, ''), $effectiveBase),
+                'scope' => [
+                    'siteId' => $source->siteId(),
+                    'siteTitle' => $defaultSite->title(),
+                    'siteSlug' => $defaultSite->slug(),
+                    'excludedItemSetIds' => $source->excludedItemSetIds(),
+                ],
             ]);
         } catch (\Throwable $exception) {
             $services->get('Omeka\Logger')->err('DRELinkedData: could not build the configuration status panel.', [

@@ -5,12 +5,14 @@
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var array<string,mixed> $summary see DRELinkedData\Dataset\DatasetSummary::build()
  * @var string[] $baseUriWarnings untranslated, see DRELinkedData\Module::baseUriWarnings()
+ * @var array{siteId:?int,siteTitle:string,siteSlug:?string,excludedItemSetIds:int[]}|null $scope
  */
 
 $escape = $this->plugin('escapeHtml');
 $escapeAttr = $this->plugin('escapeHtmlAttr');
 $translate = $this->plugin('translate');
 $baseUriWarnings = $baseUriWarnings ?? [];
+$scope = $scope ?? null;
 $changes = $summary['changes'] ?? null;
 // Figures in the admin's locale, as the page block formats them.
 $locale = (string) $this->lang();
@@ -43,6 +45,25 @@ $number = static fn (int $value): string => $numberFormatter ? (string) $numberF
     <?php endif; ?>
     <?php else: ?>
     <p><?php echo $escape($translate('No dump has been generated yet. Tick "Generate the dump now" below and save.')); ?></p>
+    <?php endif; ?>
+    <?php if ($scope !== null): ?>
+    <p>
+        <?php if ($scope['siteId'] !== null): ?>
+            <?php echo $escape(sprintf(
+                $translate('Dataset scope: site #%1$d%2$s.'),
+                $scope['siteId'],
+                $scope['siteSlug'] !== null ? ' (/s/' . $scope['siteSlug'] . ')' : ''
+            )); ?>
+        <?php else: ?>
+            <?php echo $escape($translate('Dataset scope: all public sites on this installation.')); ?>
+        <?php endif; ?>
+        <?php if ($scope['excludedItemSetIds'] !== []): ?>
+            <?php echo ' ' . $escape(sprintf(
+                $translate('Excluded item sets: %s.'),
+                implode(', ', $scope['excludedItemSetIds'])
+            )); ?>
+        <?php endif; ?>
+    </p>
     <?php endif; ?>
     <ul>
         <li><a href="<?php echo $escapeAttr($summary['voidUrl']); ?>" target="_blank" rel="noopener"><?php echo $escape($translate('Dataset description (VoID/DCAT)')); ?></a></li>

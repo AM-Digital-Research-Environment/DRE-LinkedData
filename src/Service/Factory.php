@@ -41,7 +41,8 @@ final class Factory implements FactoryInterface
         return match ($requestedName) {
             OmekaSource::class => new OmekaSource(
                 $container->get('Omeka\Connection'),
-                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? []))
+                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? [])),
+                self::scopedSiteId($container, (array) ($config['scope'] ?? []))
             ),
             UriScheme::class => new UriScheme(
                 self::baseUri($container),
@@ -132,10 +133,27 @@ final class Factory implements FactoryInterface
                     $container->get(DatasetSettings::class),
                     $container->get(LandingPage::class)->url()
                 ),
-                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? []))
+                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? [])),
+                static fn (int $id): bool => $container->get(OmekaSource::class)->isVisible($id)
             ),
             default => throw new ServiceNotCreatedException(sprintf('%s cannot create %s.', self::class, $requestedName)),
         };
+    }
+
+    /**
+     * Site id for the dataset allowlist: explicit `scope.site_id` when set
+     * (0 disables site scoping), else Omeka's default site.
+     *
+     * @param array<string,mixed> $scope
+     */
+    public static function scopedSiteId(ContainerInterface $container, array $scope): ?int
+    {
+        if (array_key_exists('site_id', $scope) && $scope['site_id'] !== null) {
+            $id = (int) $scope['site_id'];
+            return $id > 0 ? $id : null;
+        }
+        $site = $container->get(DefaultSite::class)->get();
+        return $site !== null ? (int) $site->id() : null;
     }
 
     /** A service fetched on first call, for consumers that may not need it. */

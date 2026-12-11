@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Site allowlist scoping (`dre_linked_data.scope.site_id`).** `OmekaSource` now scopes visible items, media and item sets to the dataset's site via `item_site` and `site_item_set` (plus item sets containing at least one public item of the site, so vocabulary schemes stay visible). `site_id` defaults to `null` (resolving Omeka's default site, AMIRA) so any future sub-site stays out of AMIRA's Linked Data graph automatically without editing an item-set denylist. Set `site_id` to `0` to publish across all sites; `exclude_item_set_ids` remains as a secondary guard.
+- **Active scope shown in the admin status panel.** Modules → DRE Linked Data → Configure now displays the scoped site and excluded item set IDs.
+
+### Fixed
+
+- **Single source of truth between SQL visibility and the `dreLinkedData` view helper.** `LinkedData` now delegates final visibility to `OmekaSource::isVisible()`, closing the ORM divergence where a private excluded item set was hidden from `$item->itemSets()` and could still advertise a `/resource/{id}` URI that 404ed.
+- **No `Vary: Accept` header on non-dataset sites or invisible records.** `Module::negotiateRecordPage()` now checks the route's `site-slug` and `OmekaSource::isVisible()` before adding `Vary: Accept`.
+- **Off-site saves no longer mark AMIRA's dump stale.** `Module::recordChange()` skips items, media and item sets belonging only to other sites or excluded item sets.
+- **`itemSetsWithMembersOfClass()` honours site scope and item-set exclusions**, preventing off-site or excluded authority items from turning a shared or foreign item set into a `skos:ConceptScheme`.
+- **`LandingPage` restricts block discovery to the dataset's site** so a sub-site's Linked Data block can never hijack AMIRA's `dcat:landingPage`.
+- **`DatasetSummary::build()` re-checks `$state->exampleResource` visibility** so a stale dump example that became private or out of scope is never shown in the block or status panel.
+
 ## [1.2.1] - 2026-12-11
 
 ### Changed

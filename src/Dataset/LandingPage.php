@@ -36,8 +36,9 @@ final class LandingPage
         if (!$this->resolved) {
             $this->resolved = true;
             try {
-                $siteId = $this->site->get()?->id();
-                $pages = $this->source->pagesWithBlock(self::BLOCK_LAYOUT, $siteId !== null ? (int) $siteId : null);
+                $siteId = $this->source->siteId() ?? $this->site->get()?->id();
+                $siteIdInt = $siteId !== null ? (int) $siteId : null;
+                $pages = $this->source->pagesWithBlock(self::BLOCK_LAYOUT, $siteIdInt, $siteIdInt !== null);
                 $this->url = $pages ? $this->uris->sitePage($pages[0]['site_slug'], $pages[0]['page_slug']) : null;
             } catch (\Throwable) {
                 $this->url = null;

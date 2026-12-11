@@ -151,13 +151,20 @@ return [
     // ── Instance configuration (override via config/local.config.php) ───────
     'dre_linked_data' => [
         'scope' => [
-            // Item sets that belong to another site of the instance and are
-            // never published here: the sets themselves, their items and those
-            // items' media are left out of /resource/{id}, the dumps and the
-            // VoID counts, and links to them are dropped. On AMIRA these are the
-            // ICDL bibliography's two item sets, which belong to the separate
-            // icdl site (MongoDB2OmekaS issue 50). Another instance replaces
-            // the list (MergeReplaceKey) in its config/local.config.php.
+            // Site whose public records form this dataset (an allowlist via
+            // item_site / site_item_set). Null resolves Omeka's default site
+            // (AMIRA, site 1), so future sub-sites stay out by default. Set to
+            // an explicit site id to pin another site, or 0 to publish across
+            // every site on the installation.
+            'site_id' => null,
+
+            // Item sets withheld as a secondary guard even if a record is also
+            // attached to the scoped site: the sets themselves, their items and
+            // those items' media are left out of /resource/{id}, the dumps and
+            // the VoID counts, and links to them are dropped. On AMIRA these
+            // are the ICDL bibliography's two item sets, which belong to the
+            // separate icdl site (MongoDB2OmekaS issue 50). Another instance
+            // replaces the list (MergeReplaceKey) in its config/local.config.php.
             'exclude_item_set_ids' => [
                 51693, // ICDL Bibliographic Database
                 51694, // GDO Roundtables and Symposia

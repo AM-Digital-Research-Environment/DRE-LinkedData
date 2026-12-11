@@ -178,6 +178,8 @@ try {
             'CREATE TABLE media (id INTEGER PRIMARY KEY, item_id INTEGER, ingester VARCHAR(255), source TEXT, media_type VARCHAR(190),
                 storage_id VARCHAR(190), extension VARCHAR(255), has_original INTEGER, has_thumbnails INTEGER, position INTEGER)',
             'CREATE TABLE item_item_set (item_id INTEGER, item_set_id INTEGER)',
+            'CREATE TABLE item_site (item_id INTEGER, site_id INTEGER)',
+            'CREATE TABLE site_item_set (site_id INTEGER, item_set_id INTEGER)',
             'CREATE TABLE value (id INTEGER PRIMARY KEY, resource_id INTEGER, property_id INTEGER, value_resource_id INTEGER,
                 type VARCHAR(255), lang VARCHAR(255), value TEXT, uri TEXT, is_public INTEGER)',
             "INSERT INTO vocabulary VALUES (1, 'dcterms', 'http://purl.org/dc/terms/'), (2, 'dre', 'http://am-digital.org/ontology/dre/'),
@@ -187,9 +189,9 @@ try {
             "INSERT INTO resource_class VALUES (1, 3, 'Person'), (5, 4, 'AuthorityFile')",
             // Template 6 (authority) titles by dcterms:alternative; 10 (research items) has no title property.
             "INSERT INTO resource_template VALUES (6, 'Authority', 21), (10, 'Research item', NULL)",
-            "INSERT INTO site VALUES (1, 'amira', 1), (2, 'hidden', 0)",
-            "INSERT INTO site_page VALUES (1, 1, 'about', 1), (2, 1, 'data', 1), (3, 2, 'secret-data', 1), (4, 1, 'draft-data', 0)",
-            "INSERT INTO site_page_block VALUES (1, 1, 'html', 1), (2, 2, 'dreLinkedData', 1), (3, 3, 'dreLinkedData', 1), (4, 4, 'dreLinkedData', 1)",
+            "INSERT INTO site VALUES (1, 'amira', 1), (2, 'hidden', 0), (3, 'icdl', 1)",
+            "INSERT INTO site_page VALUES (1, 1, 'about', 1), (2, 1, 'data', 1), (3, 2, 'secret-data', 1), (4, 1, 'draft-data', 0), (5, 3, 'icdl-data', 1)",
+            "INSERT INTO site_page_block VALUES (1, 1, 'html', 1), (2, 2, 'dreLinkedData', 1), (3, 3, 'dreLinkedData', 1), (4, 4, 'dreLinkedData', 1), (5, 5, 'dreLinkedData', 1)",
         ] as $sql
     ) {
         $connection->executeStatement($sql);
@@ -209,6 +211,10 @@ try {
         [10, 'Omeka\Entity\Item', 'Private working title', null, 10, 1],
         [11, 'Omeka\Entity\Item', 'Yoruba', 5, 6, 1],
         [12, 'Omeka\Entity\ItemSet', 'Subjects', null, null, 1],
+        // Off-site resources belonging only to site 3 (icdl), never site 1.
+        [13, 'Omeka\Entity\Item', 'ICDL item', 5, 35, 1],
+        [14, 'Omeka\Entity\ItemSet', 'ICDL set', null, null, 1],
+        [15, 'Omeka\Entity\Media', 'ICDL scan', null, null, 1],
     ];
     foreach ($resources as [$id, $type, $title, $class, $template, $public]) {
         $connection->insert('resource', [
@@ -217,12 +223,21 @@ try {
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-06-09 05:37:09',
         ]);
     }
-    foreach ([[4, 1, 'upload', 'internal-name.tif', 'image/jpeg', 'abc', 'jpg', 1, 1, 1], [5, 2, 'upload', 'x.tif', 'image/jpeg', 'def', 'jpg', 1, 1, 1], [6, 1, 'upload', 'y.tif', 'image/jpeg', 'ghi', 'jpg', 1, 0, 2]] as $m) {
+    foreach ([[4, 1, 'upload', 'internal-name.tif', 'image/jpeg', 'abc', 'jpg', 1, 1, 1], [5, 2, 'upload', 'x.tif', 'image/jpeg', 'def', 'jpg', 1, 1, 1], [6, 1, 'upload', 'y.tif', 'image/jpeg', 'ghi', 'jpg', 1, 0, 2], [15, 13, 'upload', 'icdl.tif', 'image/jpeg', 'jkl', 'jpg', 1, 1, 1]] as $m) {
         $connection->insert('media', array_combine(['id', 'item_id', 'ingester', 'source', 'media_type', 'storage_id', 'extension', 'has_original', 'has_thumbnails', 'position'], $m));
     }
     $connection->insert('item_item_set', ['item_id' => 7, 'item_set_id' => 3]);
     $connection->insert('item_item_set', ['item_id' => 7, 'item_set_id' => 8]);
     $connection->insert('item_item_set', ['item_id' => 11, 'item_set_id' => 12]);
+    $connection->insert('item_item_set', ['item_id' => 13, 'item_set_id' => 14]);
+    foreach ([1, 2, 7, 10, 11] as $amiraItemId) {
+        $connection->insert('item_site', ['item_id' => $amiraItemId, 'site_id' => 1]);
+    }
+    $connection->insert('item_site', ['item_id' => 13, 'site_id' => 3]);
+    foreach ([3, 8, 12] as $amiraSetId) {
+        $connection->insert('site_item_set', ['site_id' => 1, 'item_set_id' => $amiraSetId]);
+    }
+    $connection->insert('site_item_set', ['site_id' => 3, 'item_set_id' => 14]);
     $values = [
         // resource, property, linked, type, lang, value, uri, public
         [1, 1, null, 'literal', null, 'Public person', null, 1],
@@ -288,24 +303,25 @@ try {
     // ── Visibility, against real SQL ──────────────────────────────────────
     /** @var OmekaSource $source */
     $source = $services->get(OmekaSource::class);
-    smokeAssert($source->idsAfter(0, 100) === [1, 3, 4, 7, 10, 11, 12], 'Visible ids: ' . json_encode($source->idsAfter(0, 100)));
+    smokeAssert($source->idsAfter(0, 100) === [1, 3, 4, 7, 10, 11, 12], 'Visible ids (site 1 allowlist excludes site-3 ids 13,14,15): ' . json_encode($source->idsAfter(0, 100)));
+    smokeAssert(!$source->isVisible(13) && !$source->isVisible(14) && !$source->isVisible(15), 'Off-site items, item sets and media must not be visible.');
     smokeAssert($source->isVisible(4) && !$source->isVisible(5) && !$source->isVisible(2), 'isVisible() disagrees with the visibility rule.');
-    smokeAssert($source->itemSetsWithMembersOfClass([3, 12], ['http://www.w3.org/2004/02/skos/core#Concept', 'http://purl.org/spar/fabio/AuthorityFile']) === [12], 'Concept schemes found by class.');
+    smokeAssert($source->itemSetsWithMembersOfClass([3, 12, 14], ['http://www.w3.org/2004/02/skos/core#Concept', 'http://purl.org/spar/fabio/AuthorityFile']) === [12], 'Concept schemes found by class (site-scoped, excludes off-site set 14).');
     smokeAssert(array_column($source->termValues(7, ['dcterms:identifier', 'bibo:doi']), 'term') === ['dcterms:identifier', 'bibo:doi'], 'termValues() must find public identifier values.');
     smokeAssert($source->termValues(10, ['dcterms:title']) === [], 'termValues() must skip private values.');
-    smokeAssert($source->pagesWithBlock('dreLinkedData', 1) === [['site_id' => 1, 'site_slug' => 'amira', 'page_slug' => 'data']], 'Only public pages of public sites carry the block: ' . json_encode($source->pagesWithBlock('dreLinkedData', 1)));
+    smokeAssert($source->pagesWithBlock('dreLinkedData', 1, true) === [['site_id' => 1, 'site_slug' => 'amira', 'page_slug' => 'data']], 'Restricted pagesWithBlock returns only the dataset site: ' . json_encode($source->pagesWithBlock('dreLinkedData', 1, true)));
     smokeAssert($source->idsAfter(3, 1) === [4], 'Keyset paging failed.');
 
     // Excluded item sets go with their items and those items' media. Item 1
     // joins set 12 for this block only, so its public scan (4) is covered.
     $connection->insert('item_item_set', ['item_id' => 1, 'item_set_id' => 12]);
-    $scoped = new OmekaSource($connection, [12, 0, 12]);
+    $scoped = new OmekaSource($connection, [12, 0, 12], 1);
     smokeAssert($scoped->idsAfter(0, 100) === [3, 7, 10], 'Excluded sets, their items and media must not be visible: ' . json_encode($scoped->idsAfter(0, 100)));
     smokeAssert(!$scoped->isVisible(11) && !$scoped->isVisible(12) && !$scoped->isVisible(4), 'isVisible() must honour the excluded item sets.');
     $linkToExcluded = array_values(array_filter($scoped->values([7]), static fn (array $v): bool => (int) $v['value_resource_id'] === 1));
     smokeAssert(count($linkToExcluded) === 1 && (int) $linkToExcluded[0]['target_visible'] === 0, 'A link to an excluded item must not be visible.');
     smokeAssert(array_column($scoped->itemSetMemberships([1, 7]), 'item_set_id') == [3], 'Memberships of an excluded set must be dropped.');
-    smokeAssert((new OmekaSource($connection, []))->idsAfter(0, 100) === [1, 3, 4, 7, 10, 11, 12], 'An empty exclusion list must change nothing.');
+    smokeAssert((new OmekaSource($connection, [], 1))->idsAfter(0, 100) === [1, 3, 4, 7, 10, 11, 12], 'An empty exclusion list with site 1 still isolates site 1.');
     $connection->delete('item_item_set', ['item_id' => 1, 'item_set_id' => 12]);
 
     // Vocabulary lookups fetch only the ids asked for, each at most once.
@@ -601,7 +617,9 @@ try {
     smokeAssert($result === null && $header($response, 'Vary') === 'Accept', 'Browsers must keep the page, with Vary: Accept.');
     smokeAssert(!$freshModule->isSessionless($event), 'A record page served as HTML keeps its session.');
     [$result, $response] = $negotiateFresh('/s/amira/item/2', 'text/turtle');
-    smokeAssert($result === null && $response->getStatusCode() === 200, 'A record with no document (private, or in an excluded set) keeps its page.');
+    smokeAssert($result === null && $response->getStatusCode() === 200 && $header($response, 'Vary') === '', 'A record with no document (private, or in an excluded set) keeps its page without Vary: Accept.');
+    [$result, $response] = $negotiateFresh('/s/icdl/item/13', 'text/turtle');
+    smokeAssert($result === null && $response->getStatusCode() === 200 && $header($response, 'Vary') === '', 'An off-site page never negotiates or emits Vary: Accept.');
     [$result] = $negotiateFresh('/s/amira/item', 'text/turtle');
     smokeAssert($result === null, 'Only item, item-set and media pages negotiate, not the browse page.');
     [$result] = $negotiateFresh('/s/amira/page/data', 'text/turtle');
@@ -629,9 +647,19 @@ try {
     $module->recordChange($apiEvent('create', false));
     $module->recordChange($apiEvent('create', true));
     $module->recordChange($apiEvent('update', false));
+    // An item assigned only to site 3 (icdl) must not mark AMIRA's dump stale.
+    $icdlEntity = new Omeka\Entity\Item();
+    $icdlEntity->setIsPublic(true);
+    $icdlSiteEntity = new Omeka\Entity\Site();
+    (new ReflectionProperty(Omeka\Entity\Site::class, 'id'))->setValue($icdlSiteEntity, 3);
+    $icdlEntity->getSites()->set(3, $icdlSiteEntity);
+    $module->recordChange(new Laminas\EventManager\Event('api.create.post', null, [
+        'request' => new Omeka\Api\Request('create', 'items'),
+        'response' => new Omeka\Api\Response($icdlEntity),
+    ]));
     $services->get(ChangeTracker::class)->flush();
     $changes = $settings->get(DatasetSettings::CHANGES);
-    smokeAssert(is_array($changes) && $changes['count'] === 2, 'Changes counted: ' . json_encode($changes));
+    smokeAssert(is_array($changes) && $changes['count'] === 2, 'Changes counted (off-site ICDL save skipped): ' . json_encode($changes));
     smokeAssert($services->get(ChangeTracker::class)->pending($services->get(DumpStore::class)->state()) !== null, 'The dump must now be out of date.');
 
     smokeAssert(DRELinkedData\Module::baseUriWarnings('', 'http://localhost') !== [] && count(DRELinkedData\Module::baseUriWarnings('', 'http://localhost')) === 2, 'An empty, http base needs two warnings.');

@@ -54,12 +54,14 @@ class LinkedData extends AbstractHelper
     /**
      * @param \Closure():array<string,mixed> $datasetFactory
      * @param int[] $excludedItemSetIds item sets the dataset leaves out, with their items and media
+     * @param (\Closure(int):bool)|null $isVisibleInSource authoritative SQL visibility check (site allowlist + exclusions)
      */
     public function __construct(
         private readonly UriScheme $uris,
         private readonly SameAs $sameAs,
         private readonly \Closure $datasetFactory,
         array $excludedItemSetIds = [],
+        private readonly ?\Closure $isVisibleInSource = null,
     ) {
         $this->excludedItemSets = array_fill_keys(array_map('intval', $excludedItemSetIds), true);
     }
@@ -77,6 +79,9 @@ class LinkedData extends AbstractHelper
             return [];
         }
         $id = (int) $resource->id();
+        if ($this->isVisibleInSource !== null && !($this->isVisibleInSource)($id)) {
+            return [];
+        }
         $template = $resource->resourceTemplate();
         return [
             'uri' => $this->uris->resource($id)->value,

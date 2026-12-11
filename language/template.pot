@@ -57,6 +57,14 @@ msgstr ""
 msgid "Dataset description formats"
 msgstr ""
 
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: all public sites on this installation."
+msgstr ""
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: site #%1$d%2$s."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Dataset title"
 msgstr ""
@@ -159,6 +167,10 @@ msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "Example:"
+msgstr ""
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Excluded item sets: %s."
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml

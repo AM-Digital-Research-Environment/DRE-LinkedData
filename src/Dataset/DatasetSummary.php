@@ -577,6 +577,9 @@ final class DatasetSummary
         }
 
         $exampleId ??= $state?->exampleResource;
+        if ($exampleId !== null && $this->isVisible !== null && !($this->isVisible)($exampleId)) {
+            $exampleId = null;
+        }
         $example = null;
         if ($exampleId) {
             $example = [
