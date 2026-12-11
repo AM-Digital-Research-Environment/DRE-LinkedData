@@ -35,7 +35,9 @@ use Omeka\Api\Representation\MediaRepresentation;
  *     ]
  *
  * It is an empty array for anything not publicly visible (the documents would
- * 404) and for anything that is not an item, item set or media.
+ * 404), for anything in an excluded item set (`scope.exclude_item_set_ids`:
+ * another site's records, which the dataset leaves out) and for anything that
+ * is not an item, item set or media.
  *
  * `$this->dreLinkedData()` returns the helper itself, and `->dataset()`
  * describes the whole dataset ({@see \DRELinkedData\Dataset\DatasetSummary::dataset()}),
@@ -46,14 +48,20 @@ class LinkedData extends AbstractHelper
     /** @var array<string,mixed>|null */
     private ?array $dataset = null;
 
+    /** @var array<int,true> excluded item set ids */
+    private readonly array $excludedItemSets;
+
     /**
      * @param \Closure():array<string,mixed> $datasetFactory
+     * @param int[] $excludedItemSetIds item sets the dataset leaves out, with their items and media
      */
     public function __construct(
         private readonly UriScheme $uris,
         private readonly SameAs $sameAs,
         private readonly \Closure $datasetFactory,
+        array $excludedItemSetIds = [],
     ) {
+        $this->excludedItemSets = array_fill_keys(array_map('intval', $excludedItemSetIds), true);
     }
 
     /**
@@ -65,7 +73,7 @@ class LinkedData extends AbstractHelper
             return $this;
         }
         $kind = self::kind($resource);
-        if ($kind === null || !self::isVisible($resource)) {
+        if ($kind === null || !self::isVisible($resource) || $this->isExcluded($resource)) {
             return [];
         }
         $id = (int) $resource->id();
@@ -107,6 +115,31 @@ class LinkedData extends AbstractHelper
             return $resource->item()->isPublic();
         }
         return $resource instanceof ItemRepresentation || $resource instanceof ItemSetRepresentation;
+    }
+
+    /**
+     * Whether the resource is an excluded item set, or an item (or an item's
+     * media) in one: the rule OmekaSource applies in SQL, read here from the
+     * representation, whose item sets are already loaded.
+     */
+    private function isExcluded(AbstractResourceEntityRepresentation $resource): bool
+    {
+        if (!$this->excludedItemSets) {
+            return false;
+        }
+        if ($resource instanceof ItemSetRepresentation) {
+            return isset($this->excludedItemSets[(int) $resource->id()]);
+        }
+        $item = $resource instanceof MediaRepresentation ? $resource->item() : $resource;
+        if (!$item instanceof ItemRepresentation) {
+            return false;
+        }
+        foreach (array_keys($item->itemSets()) as $setId) {
+            if (isset($this->excludedItemSets[(int) $setId])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function kind(AbstractResourceEntityRepresentation $resource): ?string

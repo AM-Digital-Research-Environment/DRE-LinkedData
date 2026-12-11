@@ -31,6 +31,7 @@ use DRELinkedData\Controller\AbstractRdfController;
 use DRELinkedData\Dataset\DatasetSummary;
 use DRELinkedData\Dump\ChangeTracker;
 use DRELinkedData\Dump\DumpStore;
+use DRELinkedData\Projection\OmekaSource;
 use DRELinkedData\Projection\UriScheme;
 use DRELinkedData\Rdf\ContentNegotiator;
 use DRELinkedData\Service\Factory;
@@ -158,6 +159,11 @@ class Module extends AbstractModule
             return null;
         }
 
+        // Only towards a document that exists: a private record, or one in an
+        // excluded item set (another site's), keeps its HTML page.
+        if (!$this->getServiceLocator()->get(OmekaSource::class)->isVisible($id)) {
+            return null;
+        }
         $uris = $this->getServiceLocator()->get(UriScheme::class);
         $response->setStatusCode(303);
         $headers = $response->getHeaders();

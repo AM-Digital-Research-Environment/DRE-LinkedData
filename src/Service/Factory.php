@@ -131,7 +131,8 @@ final class Factory implements FactoryInterface
                 static fn (): array => $container->get(DatasetSummary::class)->dataset(
                     $container->get(DatasetSettings::class),
                     $container->get(LandingPage::class)->url()
-                )
+                ),
+                array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? []))
             ),
             default => throw new ServiceNotCreatedException(sprintf('%s cannot create %s.', self::class, $requestedName)),
         };

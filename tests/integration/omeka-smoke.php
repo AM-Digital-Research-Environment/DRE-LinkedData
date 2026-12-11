@@ -600,6 +600,8 @@ try {
     [$result, $response, $event] = $negotiateFresh('/s/amira/item-set/3', 'text/html,application/xhtml+xml,*/*;q=0.8');
     smokeAssert($result === null && $header($response, 'Vary') === 'Accept', 'Browsers must keep the page, with Vary: Accept.');
     smokeAssert(!$freshModule->isSessionless($event), 'A record page served as HTML keeps its session.');
+    [$result, $response] = $negotiateFresh('/s/amira/item/2', 'text/turtle');
+    smokeAssert($result === null && $response->getStatusCode() === 200, 'A record with no document (private, or in an excluded set) keeps its page.');
     [$result] = $negotiateFresh('/s/amira/item', 'text/turtle');
     smokeAssert($result === null, 'Only item, item-set and media pages negotiate, not the browse page.');
     [$result] = $negotiateFresh('/s/amira/page/data', 'text/turtle');
@@ -664,6 +666,36 @@ try {
     smokeAssert(array_column($linked['downloads'], 'label') === ['Turtle', 'N-Triples', 'JSON-LD', 'RDF/XML'], 'The first three downloads are the contract\'s, RDF/XML after.');
     smokeAssert($linked['downloads'][0] === ['label' => 'Turtle', 'type' => 'text/turtle', 'url' => $base . '/resource/7.ttl'], 'Turtle download entry.');
     smokeAssert($helper() === $helper, 'dreLinkedData() without a resource returns the helper.');
+    // An item in an excluded set (another site's record) has no identity here.
+    $excludedItem = new class extends Omeka\Api\Representation\ItemRepresentation {
+        public function __construct()
+        {
+        }
+
+        public function id()
+        {
+            return 7;
+        }
+
+        public function isPublic()
+        {
+            return true;
+        }
+
+        public function resourceTemplate()
+        {
+            return null;
+        }
+
+        public function itemSets()
+        {
+            return [12 => null];
+        }
+    };
+    $scopedHelper = new LinkedData($services->get(UriScheme::class), $services->get(SameAs::class), static fn (): array => [], [12]);
+    smokeAssert($scopedHelper($excludedItem) === [], 'dreLinkedData() must be empty for an item in an excluded set.');
+    $otherScope = new LinkedData($services->get(UriScheme::class), $services->get(SameAs::class), static fn (): array => [], [99]);
+    smokeAssert(($otherScope($excludedItem)['uri'] ?? null) === $base . '/resource/7', 'An item outside the excluded sets keeps its identity.');
     $dataset = $helper()->dataset();
     smokeAssert(array_keys($dataset) === ['uri', 'void', 'landingPage', 'title', 'description', 'licence', 'publisher', 'modified', 'triples', 'entities', 'distributions', 'sparqlEndpoint'], 'dataset() keys: ' . json_encode(array_keys($dataset)));
     smokeAssert($dataset['uri'] === $base . '/linked-data/void#dataset' && $dataset['title'] === 'AMIRA Smoke' && $dataset['triples'] === $state->triples, 'dataset(): ' . json_encode($dataset));

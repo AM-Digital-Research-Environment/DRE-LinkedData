@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Item sets can be kept out of the dataset.** `dre_linked_data.scope.exclude_item_set_ids` (empty by default) lists item sets that belong to another site of the instance. The visibility predicate in `OmekaSource` now leaves out those sets, every item in one of them and those items' media, and memberships of them are dropped, so the dumps, the VoID counts and `/resource/{id}` (404) all skip them, and a link from a published record to one vanishes as a link to a private record does. AMIRA uses it for the separate ICDL bibliography site (MongoDB2OmekaS issue 50), which would otherwise have been published with everything else public on the instance.
+- **Item sets can be kept out of the dataset.** `dre_linked_data.scope.exclude_item_set_ids` (empty by default) lists item sets that belong to another site of the instance. The visibility predicate in `OmekaSource` now leaves out those sets, every item in one of them and those items' media, and memberships of them are dropped, so the dumps, the VoID counts and `/resource/{id}` (404) all skip them, and a link from a published record to one vanishes as a link to a private record does. The `dreLinkedData($resource)` helper answers `[]` for them, so DRE SEO and DRE-theme advertise no `/resource/{id}` URI or RDF download that would 404, and a record page asked for in RDF is answered with its HTML instead of a 303 to a missing document (the same now holds for a private record). AMIRA uses it for the separate ICDL bibliography site (MongoDB2OmekaS issue 50), which would otherwise have been published with everything else public on the instance.
 
 ## [1.1.2] - 2026-12-02
 
