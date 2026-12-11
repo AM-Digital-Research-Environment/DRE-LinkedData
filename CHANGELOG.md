@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
 ### Added
 
 - **Site allowlist scoping (`dre_linked_data.scope.site_id`).** `OmekaSource` now scopes visible items, media and item sets to the dataset's site via `item_site` and `site_item_set` (plus item sets containing at least one public item of the site, so vocabulary schemes stay visible). `site_id` defaults to `null` (resolving Omeka's default site, AMIRA) so any future sub-site stays out of AMIRA's Linked Data graph automatically without editing an item-set denylist. Set `site_id` to `0` to publish across all sites; `exclude_item_set_ids` remains as a secondary guard.
@@ -455,7 +457,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.1...v1.1.2
