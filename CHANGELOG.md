@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-11
+
 ### Changed
 
 - **The ICDL item sets are excluded out of the box.** `scope.exclude_item_set_ids` now ships with AMIRA's two ICDL sets, 51693 (*ICDL Bibliographic Database*) and 51694 (*GDO Roundtables and Symposia*), created on the instance for the separate `icdl` site, so no `local.config.php` entry is needed before the ICDL records are imported.
@@ -439,7 +441,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.0...v1.1.1
