@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 ### Fixed
 
 - **Record pages name a moved site's real address.** `UriScheme` built every page link as `{base}/s/{slug}/…`: each resource's `foaf:isPrimaryTopicOf`, the 303 from `/resource/{id}` to its HTML page, the `page` key of the `dreLinkedData` view helper, the dataset's `foaf:homepage` and its `dcat:landingPage`. When the optional DRE Site URLs module gives a site another address (a host of its own, or no `/s/`), those links now take it from `DRESiteUrls\SiteUrls::siteUrl()`, so they name the page instead of a redirect to it. Resource IRIs stay on the configured base URI. Without the module, or with its rules off, nothing changes.
@@ -461,7 +463,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.1.2...v1.2.0
