@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Record pages name a moved site's real address.** `UriScheme` built every page link as `{base}/s/{slug}/…`: each resource's `foaf:isPrimaryTopicOf`, the 303 from `/resource/{id}` to its HTML page, the `page` key of the `dreLinkedData` view helper, the dataset's `foaf:homepage` and its `dcat:landingPage`. When the optional DRE Site URLs module gives a site another address (a host of its own, or no `/s/`), those links now take it from `DRESiteUrls\SiteUrls::siteUrl()`, so they name the page instead of a redirect to it. Resource IRIs stay on the configured base URI. Without the module, or with its rules off, nothing changes.
+
 ## [1.3.0] - 2026-12-11
 
 ### Added

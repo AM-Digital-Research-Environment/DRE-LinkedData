@@ -11,8 +11,8 @@ use DRELinkedData\Rdf\Iri;
  *
  *   {base}/resource/{id}           the thing (item, item set or media) — 303s
  *   {base}/resource/{id}.{ext}     the RDF document describing it
- *   {base}/s/{slug}                the default site's homepage (the dataset's foaf:homepage)
- *   {base}/s/{slug}/item/{id}      its record page on the default site (also
+ *   {site}                         the default site's homepage (the dataset's foaf:homepage)
+ *   {site}/item/{id}               its record page on the default site (also
  *                                  item-set/{id}, media/{id}): foaf:isPrimaryTopicOf
  *   {base}/linked-data/void        the VoID/DCAT description (+ .ttl/.nt/.jsonld/.rdf)
  *   {base}/linked-data/void#dataset   the dataset itself
@@ -25,8 +25,11 @@ use DRELinkedData\Rdf\Iri;
  * Resource ids are Omeka's: the sync never deletes or renumbers items, so they
  * are stable, and the site slug is kept out of the identifier on purpose — a
  * renamed site must not change what every resource is called. Record pages do
- * carry the slug; they are pages, not identifiers. They are built on the same
- * base, which assumes Omeka is served at the root of the base URI (as AMIRA is).
+ * carry the slug; they are pages, not identifiers. {site} is `{base}/s/{slug}`,
+ * which assumes Omeka is served at the root of the base URI (as AMIRA is),
+ * unless DRE Site URLs gives the site another address (its own host, or no
+ * `/s/`): then it is that address, so a page link names the page and not a
+ * redirect to it. The identifiers stay on the base either way.
  */
 final class UriScheme
 {
@@ -39,9 +42,15 @@ final class UriScheme
      * @param (\Closure():?string)|null $siteSlug the default site's slug,
      *        resolved on first use (a 404 never pays for the lookup); null
      *        when record pages are unknown
+     * @param (\Closure(string):?string)|null $siteUrl a site's base URL as DRE
+     *        Site URLs gives it, or null where pages stay at `{base}/s/{slug}`
+     *        (the module is absent, or its rules are off)
      */
-    public function __construct(string $base, private readonly ?\Closure $siteSlug = null)
-    {
+    public function __construct(
+        string $base,
+        private readonly ?\Closure $siteSlug = null,
+        private readonly ?\Closure $siteUrl = null,
+    ) {
         $this->base = rtrim(trim($base), '/');
     }
 
@@ -77,22 +86,25 @@ final class UriScheme
         if ($slug === null || $slug === '') {
             return null;
         }
-        return $this->base . '/s/' . rawurlencode($slug) . '/' . ResourceDescription::siteControllerFor($kind) . '/' . $id;
+        return rtrim($this->siteHome($slug), '/') . '/' . ResourceDescription::siteControllerFor($kind) . '/' . $id;
     }
 
     /**
-     * A site's homepage (`/s/{site}`). Built on the base, like every other IRI
-     * of the VoID description, never on the request's host and scheme.
+     * A site's homepage (`{base}/s/{site}`, or the address DRE Site URLs gives
+     * it, which ends in `/` for a site at the root of a host). Built on the
+     * base, like every other IRI of the VoID description, never on the
+     * request's host and scheme.
      */
     public function siteHome(string $siteSlug): string
     {
-        return $this->base . '/s/' . rawurlencode($siteSlug);
+        $url = $this->siteUrl !== null ? ($this->siteUrl)($siteSlug) : null;
+        return $url !== null && $url !== '' ? $url : $this->base . '/s/' . rawurlencode($siteSlug);
     }
 
-    /** A site page (`/s/{site}/page/{page}`). */
+    /** A site page (`{site}/page/{page}`). */
     public function sitePage(string $siteSlug, string $pageSlug): string
     {
-        return $this->base . '/s/' . rawurlencode($siteSlug) . '/page/' . rawurlencode($pageSlug);
+        return rtrim($this->siteHome($siteSlug), '/') . '/page/' . rawurlencode($pageSlug);
     }
 
     public function siteSlug(): ?string

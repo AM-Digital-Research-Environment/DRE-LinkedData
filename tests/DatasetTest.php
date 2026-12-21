@@ -341,6 +341,28 @@ test('the site homepage is built on the base URI, like every IRI of the VoID', f
     assertSameValue(FIXTURE_BASE . '/s/a%20b', (new UriScheme(FIXTURE_BASE))->siteHome('a b'));
 });
 
+test('pages follow a site that DRE Site URLs moves; identifiers stay on the base', function (): void {
+    $plain = new UriScheme(FIXTURE_BASE, static fn (): string => 'amira');
+    assertSameValue(FIXTURE_BASE . '/s/amira/item/5', $plain->page(5, 'item'));
+    assertSameValue(FIXTURE_BASE . '/s/amira/page/about', $plain->sitePage('amira', 'about'));
+    $off = new UriScheme(FIXTURE_BASE, static fn (): string => 'amira', static fn (string $slug): ?string => null);
+    assertSameValue(FIXTURE_BASE . '/s/amira/item/5', $off->page(5, 'item'), 'rules off: as without the module');
+    assertSameValue(FIXTURE_BASE . '/s/amira', $off->siteHome('amira'));
+
+    $urls = ['amira' => 'https://data.example/amira', 'wm2w' => 'https://wm2w.example/'];
+    $moved = static fn (string $default): UriScheme => new UriScheme(
+        FIXTURE_BASE,
+        static fn (): string => $default,
+        static fn (string $slug): ?string => $urls[$slug] ?? null
+    );
+    assertSameValue('https://data.example/amira/item/5', $moved('amira')->page(5, 'item'));
+    assertSameValue('https://wm2w.example/item/5', $moved('wm2w')->page(5, 'item'), 'a site at the root of a host: one slash');
+    assertSameValue('https://wm2w.example/media/7', $moved('wm2w')->page(7, 'media'));
+    assertSameValue('https://wm2w.example/', $moved('wm2w')->siteHome('wm2w'));
+    assertSameValue('https://wm2w.example/page/about', $moved('wm2w')->sitePage('wm2w', 'about'));
+    assertSameValue(FIXTURE_BASE . '/resource/5', $moved('wm2w')->resource(5)->value, 'the identifier does not move');
+});
+
 test('dataset() follows the helper contract', function (): void {
     $dir = tempDirectory('dataset');
     try {

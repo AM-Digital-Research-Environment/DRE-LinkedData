@@ -46,7 +46,8 @@ final class Factory implements FactoryInterface
             ),
             UriScheme::class => new UriScheme(
                 self::baseUri($container),
-                static fn (): ?string => $container->get(DefaultSite::class)->slug()
+                static fn (): ?string => $container->get(DefaultSite::class)->slug(),
+                self::siteUrls($container)
             ),
             IdentityLinks::class => new IdentityLinks((array) ($config['projection']['identity_links'] ?? [])),
             ResourceProjector::class => new ResourceProjector(
@@ -160,6 +161,29 @@ final class Factory implements FactoryInterface
     private static function lazy(ContainerInterface $container, string $name): \Closure
     {
         return static fn (): mixed => $container->get($name);
+    }
+
+    /**
+     * A site's base URL from DRE Site URLs, the optional module that can give
+     * a site its own host or drop `/s/`, so record pages name the real address
+     * rather than a redirect. Asked only while its rules move a site: switched
+     * off, it answers on the request's host, and pages stay on the base URI
+     * like every IRI. Null without the module.
+     *
+     * @return (\Closure(string):?string)|null
+     */
+    private static function siteUrls(ContainerInterface $container): ?\Closure
+    {
+        if (!$container->has('DRESiteUrls\SiteUrls')) {
+            return null;
+        }
+        return static function (string $slug) use ($container): ?string {
+            $siteUrls = $container->get('DRESiteUrls\SiteUrls');
+            if (!is_object($siteUrls) || !method_exists($siteUrls, 'isActive') || !$siteUrls->isActive()) {
+                return null;
+            }
+            return (string) $siteUrls->siteUrl($slug);
+        };
     }
 
     /**
