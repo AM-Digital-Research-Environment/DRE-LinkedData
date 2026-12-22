@@ -47,8 +47,8 @@ PHP follows PSR-12 (`phpcs.xml.dist`, with its exceptions explained there). Run 
 PHP_CodeSniffer phar, or `composer lint:style` with `phpcs` on the PATH; `phpcbf` fixes the
 layout.
 
-CI runs the unit suite on PHP 8.2 and 8.5, plus PSR-12, the smoke test and PHPStan against a
-checksum-pinned Omeka S 4.2.1. Please run `composer check` before pushing, and
+CI runs the unit suite on PHP 8.2 and 8.5, plus PSR-12, the smoke test and PHPStan against
+checksum-pinned Omeka S 4.2.1 and 4.3.0. Please run `composer check` before pushing, and
 `composer analyse` when you touch `src/`, `Module.php` or `scripts/generate-dump.php`.
 
 ## Conventions

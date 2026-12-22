@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Omeka S 4.2.1's pinned DBAL/Laminas versions emit PHP 8.5 deprecation
+// The DBAL/Laminas versions Omeka S pins emit PHP 8.5 deprecation
 // notices; keep the smoke test focused on module failures.
 error_reporting(E_ALL & ~E_DEPRECATED);
 
@@ -27,6 +27,9 @@ error_reporting(E_ALL & ~E_DEPRECATED);
  * Set DRE_LD_RENDER_HTML to a file path to keep the rendered block for a
  * visual check against the theme's CSS.
  */
+
+/** The releases CI runs this against (.github/workflows/ci.yml, omeka-smoke). */
+const SMOKE_OMEKA_VERSIONS = ['4.2.1', '4.3.0'];
 
 $moduleRoot = dirname(__DIR__, 2);
 $omekaPath = rtrim((string) getenv('OMEKA_PATH'), '/\\');
@@ -160,7 +163,10 @@ $filesPath = sys_get_temp_dir() . '/dre-ld-omeka-smoke-' . bin2hex(random_bytes(
 $exitCode = 0;
 
 try {
-    smokeAssert(Omeka\Module::VERSION === '4.2.1', 'The smoke test must use Omeka S 4.2.1.');
+    smokeAssert(
+        in_array(Omeka\Module::VERSION, SMOKE_OMEKA_VERSIONS, true),
+        'The smoke test covers Omeka S ' . implode(' and ', SMOKE_OMEKA_VERSIONS) . ', not ' . Omeka\Module::VERSION . '.'
+    );
 
     // ── A miniature Omeka database ────────────────────────────────────────
     $connection = Doctrine\DBAL\DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
@@ -207,7 +213,7 @@ try {
         [7, 'Omeka\Entity\Item', 'Research item', null, 10, 1],
         [8, 'Omeka\Entity\ItemSet', 'Private collection', null, null, 0],
         [9, 'Omeka\Entity\ValueAnnotation', null, null, null, 1],
-        // Omeka copies the first title value into resource.title, private or not.
+        // Before 4.3.0 Omeka copied the first title value into resource.title, private or not.
         [10, 'Omeka\Entity\Item', 'Private working title', null, 10, 1],
         [11, 'Omeka\Entity\Item', 'Yoruba', 5, 6, 1],
         [12, 'Omeka\Entity\ItemSet', 'Subjects', null, null, 1],

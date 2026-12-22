@@ -7,7 +7,7 @@ the module publishes.
 
 ## What this is
 
-DRE Linked Data, the Omeka S 4.2.1 module that publishes AMIRA, the Africa
+DRE Linked Data, the Omeka S module (4.2.1 and 4.3.0) that publishes AMIRA, the Africa
 Multiple research-data platform, as Linked Open Data: `/resource/{id}` URIs with
 content negotiation, a clean RDF projection with identity links to the
 authorities, gzipped N-Triples and N-Quads dumps (the latter with one named
@@ -25,7 +25,7 @@ and `docs/DESIGN-INTEGRATION.md` before a visual change.
 
 ```bash
 composer check        # PHP lint, JS syntax check, token lint, i18n check, PHP and JS unit tests
-OMEKA_PATH=/abs/path/omeka-s composer integration    # smoke test against a real Omeka S 4.2.1
+OMEKA_PATH=/abs/path/omeka-s composer integration    # smoke test against a real Omeka S 4.2.1 or 4.3.0
 OMEKA_PATH=/abs/path/omeka-s php phpstan.phar analyse --no-progress --memory-limit=1G
 php phpcs.phar                                       # PSR-12 (phpcs.xml.dist); phpcbf.phar fixes layout
 composer i18n                                        # after adding, changing or removing a translatable string
@@ -35,8 +35,8 @@ composer bump-version -- minor                       # the only way to bump; see
 `composer check` does **not** run the smoke test, PHPStan or phpcs; CI does, in
 its `omeka-smoke` and `coding-standard` jobs, and the release is gated on them. Run both before committing a
 change to `Module.php`, `src/`, `config/` or `scripts/*.php`. They need an
-unpacked Omeka S 4.2.1 outside the repository (CI pins its sha256 in
-`.github/workflows/ci.yml`) and the PHPStan phar CI names there; phpcs is the
+unpacked Omeka S 4.2.1 or 4.3.0 outside the repository (CI runs both and pins
+their sha256 in `.github/workflows/ci.yml`) and the PHPStan phar CI names there; phpcs is the
 PHP_CodeSniffer 4.0.4 phar, also named there. Nothing is
 installed with Composer: `composer.json` has scripts and no dependencies.
 

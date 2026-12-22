@@ -128,8 +128,9 @@ modification date.
 **Titles.** `rdfs:label` (and a concept's `skos:prefLabel`) is the first public value of
 the resource template's title property, or of `dcterms:title` when the template sets none,
 which is the rule Omeka applies to fill its `resource.title` column. That column itself is
-never used: Omeka fills it from the first title value even when the value is private. A
-resource with no public title gets no label. Persons, organisations, groups, research
+never used: before 4.3.0 Omeka filled it from the first title value even when the value was
+private, and titles stored then stay until the record is saved again. A resource with no
+public title gets no label. Persons, organisations, groups, research
 sections and projects state the same title as `foaf:name` too, the name FOAF-aware clients
 ask for (`projection.name_classes`). A concept's literal alternative titles are its
 `skos:altLabel`s, with their language tags: a licence's long title, a language's ISO 639-3
@@ -526,13 +527,13 @@ over that regex and opens nothing else. omeka-s-docker's AMIRA overlay ships it
 the existing `try_files … /index.php`.
 
 **Requirements:** Omeka S `^4.2.1`, PHP `>= 8.2` with `zlib`. CI covers PHP 8.2 and the
-production runtime, 8.5.
+production runtime, 8.5, and runs the integration tests on Omeka S 4.2.1 and 4.3.0.
 
 ## Configuration
 
 | Setting | Purpose |
 |---|---|
-| Base URI | The `{base}` of every identifier and record page link. **Set this once to the public `https` address and never change it.** Empty means "the address Omeka is reached at", which is fine for testing but not for publication. The status panel above the form warns while it is empty or `http`. |
+| Base URI | The `{base}` of every identifier and record page link. **Set this once to the public `https` address and never change it.** Empty means "the address Omeka is reached at" (since Omeka S 4.3.0, the Server URL in Omeka's own settings when one is set), which is fine for testing but not for publication. The status panel above the form warns while it is empty or `http`. |
 | Dataset title / description | For the VoID description and the page block. The title defaults to the site title. |
 | Publisher name / URI | `dcterms:publisher`. With only a name, an agent IRI is minted under `/linked-data/void#publisher`. |
 | Contact email | Optional. Published as the dataset's `dcat:contactPoint` (a vCard). Nothing is published while this is empty. |
@@ -589,7 +590,7 @@ scripts/generate-dump.php       the dump from the command line or cron
 scripts/                        design-token lint (rules + table vendored from DRE-theme),
                                 version bump, string extraction, catalogue compiler
 language/                       translation template, and French (fr.po, compiled to fr.mo) (composer i18n)
-tests/                          unit harness, fixtures, Omeka 4.2.1 integration smoke test
+tests/                          unit harness, fixtures, Omeka S integration smoke test
 tests/js/                       the script's unit tests (node --test, on a small fake DOM)
 ```
 
@@ -597,7 +598,7 @@ tests/js/                       the script's unit tests (node --test, on a small
 
 ```bash
 composer check                                     # PHP and JS lint, design-token lint, PHP and JS unit tests
-OMEKA_PATH=/path/to/omeka-s composer integration   # against a real Omeka S 4.2.1
+OMEKA_PATH=/path/to/omeka-s composer integration   # against a real Omeka S 4.2.1 or 4.3.0
 OMEKA_PATH=/path/to/omeka-s composer analyse       # PHPStan level 6, phpstan on the PATH
 composer lint:style                                # PSR-12, phpcs on the PATH
 ```

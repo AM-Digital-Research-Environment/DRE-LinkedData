@@ -89,10 +89,11 @@ class OmekaSource
         if (!$ids) {
             return [];
         }
-        // Not resource.title: Omeka fills that column from the first title
-        // value whether or not the value is public. The label is built from
-        // the public values instead, so the template's title property is
-        // what is needed here.
+        // Not resource.title: before 4.3.0 Omeka filled that column from the
+        // first title value whether or not the value was public, and a title
+        // stored then stays until the resource is saved again. The label is
+        // built from the public values instead, so the template's title
+        // property is what is needed here.
         return $this->connection->fetchAllAssociative(
             'SELECT r.id, r.resource_type, r.resource_class_id, r.resource_template_id, rt.title_property_id,
                     r.created, r.modified

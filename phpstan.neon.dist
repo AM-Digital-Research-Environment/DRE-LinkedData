@@ -1,4 +1,4 @@
-# Static analysis of the module against the real Omeka S 4.2.1 classes.
+# Static analysis of the module against the real Omeka S classes (4.2.1 and 4.3.0 in CI).
 #
 # Run by CI's "Omeka S" job, which unpacks the checksum-pinned release and
 # points OMEKA_PATH at it; Omeka's own autoloader then resolves Omeka\,

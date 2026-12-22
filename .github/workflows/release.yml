@@ -8,8 +8,8 @@ name: Release
 # a write token:
 #
 #   gates    the whole CI suite (ci.yml, called as a reusable workflow) on the
-#            tagged tree: both PHP versions, the JS tests, the Omeka S 4.2.1
-#            smoke test, PHPStan and the PSR-12 check. It used to be `composer check` on PHP 8.2
+#            tagged tree: both PHP versions, the JS tests, the smoke test and
+#            PHPStan on every supported Omeka S (4.2.1, 4.3.0) and the PSR-12 check. It used to be `composer check` on PHP 8.2
 #            alone.
 #   build    checks the tag (on the default branch, every version declaration
 #            agreeing with it), builds the archive with `git archive`, which

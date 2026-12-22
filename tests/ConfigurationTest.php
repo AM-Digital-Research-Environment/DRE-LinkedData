@@ -193,11 +193,16 @@ test('settings keys share one prefix and versions agree', function (): void {
     assertSameValue($ini[1] ?? null, $cff[1] ?? null, 'module.ini and CITATION.cff must declare the same version');
 });
 
-test('module.ini requires the Omeka S release CI tests against', function (): void {
+test('module.ini requires the oldest Omeka S release CI tests against', function (): void {
     $root = dirname(__DIR__);
     preg_match('/^omeka_version_constraint\s*=\s*"([^"]+)"/m', (string) file_get_contents($root . '/config/module.ini'), $constraint);
-    preg_match("/OMEKA_VERSION: '([^']+)'/", (string) file_get_contents($root . '/.github/workflows/ci.yml'), $tested);
-    assertSameValue('^' . ($tested[1] ?? '?'), $constraint[1] ?? null, 'the constraint must start at the release the smoke test runs');
+    preg_match_all("/- version: '([^']+)'\s+sha256: [0-9a-f]{64}$/m", (string) file_get_contents($root . '/.github/workflows/ci.yml'), $matrix);
+    preg_match('/^const SMOKE_OMEKA_VERSIONS = \[([^\]]+)\];/m', (string) file_get_contents($root . '/tests/integration/omeka-smoke.php'), $list);
+    preg_match_all("/'([^']+)'/", $list[1] ?? '', $accepted);
+    $tested = $matrix[1];
+    usort($tested, 'version_compare');
+    assertSameValue('^' . ($tested[0] ?? '?'), $constraint[1] ?? null, 'the constraint must start at the oldest release the smoke test runs');
+    assertSameValue($matrix[1], $accepted[1], 'the smoke test must accept exactly the releases CI runs it on');
 });
 
 test('the vendored token table is the theme’s, untouched', function (): void {

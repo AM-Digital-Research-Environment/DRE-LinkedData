@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Omeka S 4.3.0 is tested, not only admitted.** `omeka_version_constraint` (`^4.2.1`) already let the module install on 4.3.0, but the smoke test refused to run on anything except 4.2.1. CI now runs the smoke test and PHPStan on both releases, and a unit test keeps the CI matrix, the smoke test's list and `module.ini` in step.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added
