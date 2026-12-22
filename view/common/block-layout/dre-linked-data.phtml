@@ -20,21 +20,7 @@ $escape = $this->plugin('escapeHtml');
 $escapeAttr = $this->plugin('escapeHtmlAttr');
 $translate = $this->plugin('translate');
 
-$locale = (string) $this->lang();
-$numberFormatter = class_exists(\NumberFormatter::class) ? new \NumberFormatter($locale ?: 'en', \NumberFormatter::DECIMAL) : null;
-$number = static fn (int $value): string => $numberFormatter ? (string) $numberFormatter->format($value) : number_format($value);
-$bytes = static function (int $value) use ($numberFormatter, $translate): string {
-    $units = [$translate('B'), $translate('KB'), $translate('MB'), $translate('GB')];
-    $size = (float) $value;
-    $unit = 0;
-    while ($size >= 1024 && $unit < count($units) - 1) {
-        $size /= 1024;
-        $unit++;
-    }
-    $rounded = round($size, $unit === 0 ? 0 : 1);
-    $formatted = $numberFormatter ? (string) $numberFormatter->format($rounded) : (string) $rounded;
-    return $formatted . ' ' . $units[$unit];
-};
+$figures = new \DRELinkedData\View\Figures((string) $this->lang(), $translate);
 
 $blockId = 'dre-ld-' . $block->id();
 $hasHeading = $heading !== '';
@@ -81,7 +67,7 @@ $stats = [
         <?php foreach ($stats as $stat): ?>
         <div class="dre-ld__stat">
             <dt class="dre-ld__stat-label"><?php echo $escape($stat['label']); ?></dt>
-            <dd class="dre-ld__stat-value"><?php echo $escape($number((int) $stat['value'])); ?></dd>
+            <dd class="dre-ld__stat-value"><?php echo $escape($figures->number((int) $stat['value'])); ?></dd>
         </div>
         <?php endforeach; ?>
     </dl>
@@ -118,7 +104,7 @@ $stats = [
     <p class="dre-ld__notice dre-ld__notice--stale">
         <?php echo $escape(sprintf(
             $translate('Dump is out of date (%1$s changes since %2$s). Every resource URI already serves the current data.'),
-            $number($changes['count']),
+            $figures->number($changes['count']),
             $changes['sinceLabel']
         )); ?>
     </p>
@@ -133,7 +119,7 @@ $stats = [
                 <?php // data-print: the theme's print sheet hides .button, but this one is content, the dump's address. ?>
                 <a class="button dre-ld__button" href="<?php echo $escapeAttr($summary['dumpUrl']); ?>" download data-print>
                     <?php echo $escape($translate('Download N-Triples')); ?>
-                    <span class="dre-ld__button-meta"><?php echo $escape('.nt.gz · ' . $bytes((int) $summary['bytes'])); ?></span>
+                    <span class="dre-ld__button-meta"><?php echo $escape('.nt.gz · ' . $figures->size((int) $summary['bytes'])); ?></span>
                 </a>
             </p>
             <?php if ($summary['sha256']): ?>
@@ -147,7 +133,7 @@ $stats = [
             <p class="dre-ld__actions">
                 <a class="btn--secondary dre-ld__button" href="<?php echo $escapeAttr($summary['nquads']['url']); ?>" download data-print>
                     <?php echo $escape($translate('Download N-Quads')); ?>
-                    <span class="dre-ld__button-meta"><?php echo $escape('.nq.gz · ' . $bytes((int) $summary['nquads']['bytes'])); ?></span>
+                    <span class="dre-ld__button-meta"><?php echo $escape('.nq.gz · ' . $figures->size((int) $summary['nquads']['bytes'])); ?></span>
                 </a>
             </p>
             <p class="dre-ld__checksum">
@@ -313,7 +299,7 @@ $stats = [
                     <tr>
                         <th scope="row"><?php echo $escape($linkset['label']); ?></th>
                         <td><code><?php echo $escape($linkset['predicate']); ?></code></td>
-                        <td class="dre-ld__numeric"><?php echo $escape($number((int) $linkset['triples'])); ?></td>
+                        <td class="dre-ld__numeric"><?php echo $escape($figures->number((int) $linkset['triples'])); ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -324,7 +310,7 @@ $stats = [
 
     <?php if ($summary['vocabularies']): ?>
     <details class="dre-ld__vocabularies">
-        <summary><?php echo $escape(sprintf($translate('Vocabularies used (%s)'), $number(count($summary['vocabularies'])))); ?></summary>
+        <summary><?php echo $escape(sprintf($translate('Vocabularies used (%s)'), $figures->number(count($summary['vocabularies'])))); ?></summary>
         <dl class="dre-ld__vocabulary-list">
             <?php foreach ($summary['vocabularies'] as $vocabulary): ?>
             <div class="dre-ld__vocabulary">

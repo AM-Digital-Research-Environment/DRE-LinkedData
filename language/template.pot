@@ -29,7 +29,7 @@ msgstr ""
 msgid "Authors and editors in their published order, as an rdf:List."
 msgstr ""
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "B"
 msgstr ""
 
@@ -197,7 +197,7 @@ msgstr ""
 msgid "Funder."
 msgstr ""
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "GB"
 msgstr ""
 
@@ -238,7 +238,7 @@ msgstr ""
 msgid "Journals and series"
 msgstr ""
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "KB"
 msgstr ""
 
@@ -247,7 +247,7 @@ msgid "Kinds of record"
 msgstr ""
 
 #: view/dre-linked-data/admin/status.phtml
-msgid "Last generated %1$s: %2$s triples for %3$s items, %4$s item sets and %5$s media (%6$s bytes)."
+msgid "Last generated %1$s: %2$s triples for %3$s items, %4$s item sets and %5$s media (%6$s)."
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
@@ -274,7 +274,7 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "MB"
 msgstr ""
 
@@ -496,7 +496,7 @@ msgid "Showing the first {shown} of {count} results. Download them all as CSV or
 msgstr ""
 
 #: src/Form/ConfigForm.php
-msgid "Starts a background job that rewrites the N-Triples dump and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not."
+msgid "Starts a background job that rewrites the dump, as N-Triples and as N-Quads, and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not."
 msgstr ""
 
 #: src/Dataset/DatasetSummary.php

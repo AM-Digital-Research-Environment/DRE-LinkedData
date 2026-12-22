@@ -7,7 +7,7 @@ use DRELinkedData\Dump\DumpGenerator;
 use Omeka\Job\AbstractJob;
 
 /**
- * Regenerates the N-Triples dump and the figures in the VoID description.
+ * Regenerates the N-Triples and N-Quads dumps and the figures in the VoID description.
  * Dispatched from the module configuration form; Admin → Jobs shows progress
  * and the summary line, and "Attempt stop" abandons the run between batches,
  * leaving the previous dump in place.

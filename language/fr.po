@@ -26,7 +26,7 @@ msgstr "Toute personne ou organisation associée, quel que soit son rôle : cre
 msgid "Authors and editors in their published order, as an rdf:List."
 msgstr "Auteurs et responsables d’édition dans l’ordre de publication, sous forme de rdf:List."
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "B"
 msgstr "o"
 
@@ -202,7 +202,7 @@ msgstr "De → vers"
 msgid "Funder."
 msgstr "Bailleur de fonds."
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "GB"
 msgstr "Go"
 
@@ -239,7 +239,7 @@ msgstr "Contenus"
 msgid "Journals and series"
 msgstr "Revues et collections éditoriales"
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "KB"
 msgstr "Ko"
 
@@ -248,8 +248,8 @@ msgid "Kinds of record"
 msgstr "Types de notices"
 
 #: view/dre-linked-data/admin/status.phtml
-msgid "Last generated %1$s: %2$s triples for %3$s items, %4$s item sets and %5$s media (%6$s bytes)."
-msgstr "Dernière génération le %1$s : %2$s triplets pour %3$s contenus, %4$s collections et %5$s médias (%6$s octets)."
+msgid "Last generated %1$s: %2$s triples for %3$s items, %4$s item sets and %5$s media (%6$s)."
+msgstr "Dernière génération le %1$s : %2$s triplets pour %3$s contenus, %4$s collections et %5$s médias (%6$s)."
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "Link"
@@ -275,7 +275,7 @@ msgstr "Liens vers d’autres jeux de données"
 msgid "Loading…"
 msgstr "Chargement…"
 
-#: view/common/block-layout/dre-linked-data.phtml
+#: src/View/Figures.php
 msgid "MB"
 msgstr "Mo"
 
@@ -493,8 +493,8 @@ msgid "Showing the first {shown} of {count} results. Download them all as CSV or
 msgstr "Affichage des {shown} premiers résultats sur {count}. Téléchargez-les tous en CSV ou en JSON."
 
 #: src/Form/ConfigForm.php
-msgid "Starts a background job that rewrites the N-Triples dump and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not."
-msgstr "Lance une tâche en arrière-plan qui réécrit l’export complet en N-Triples et les chiffres de la description du jeu de données. À lancer après une synchronisation (ou planifiez scripts/generate-dump.php) : les documents des ressources sont toujours à jour, l’export complet ne l’est pas."
+msgid "Starts a background job that rewrites the dump, as N-Triples and as N-Quads, and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not."
+msgstr "Lance une tâche en arrière-plan qui réécrit l’export complet, en N-Triples et en N-Quads, ainsi que les chiffres de la description du jeu de données. À lancer après une synchronisation (ou planifiez scripts/generate-dump.php) : les documents des ressources sont toujours à jour, l’export complet ne l’est pas."
 
 #: src/Dataset/DatasetSummary.php
 msgid "Subjects that occur together"

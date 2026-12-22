@@ -14,9 +14,10 @@ declare(strict_types=1);
  *     Omeka routes as a filtered item browse) answer an RDF Accept header with
  *     the same 303, and advertise their RDF documents with <link rel="alternate">.
  *   • An admin-triggered job, or scripts/generate-dump.php from cron, writes
- *     the whole public graph to files/dre-linked-data/dump.nt.gz, served at
- *     /linked-data/dump.nt.gz. Item, item-set and media saves are counted so
- *     the admin and the page block can say when the dump is out of date.
+ *     the whole public graph to files/dre-linked-data/ as dump.nt.gz and
+ *     dump.nq.gz, served at /linked-data/dump.nt.gz and dump.nq.gz. Item,
+ *     item-set and media saves are counted so the admin and the page block
+ *     can say when the dump is out of date.
  *   • /linked-data/void (and /.well-known/void) describe the dataset in VoID
  *     and DCAT.
  *   • A "Linked open data" page block presents it all to visitors.

@@ -113,7 +113,7 @@ class ConfigForm extends Form implements InputFilterProviderInterface
             'type' => Element\Checkbox::class,
             'options' => [
                 'label' => 'Generate the dump now', // @translate
-                'info' => 'Starts a background job that rewrites the N-Triples dump and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not.', // @translate
+                'info' => 'Starts a background job that rewrites the dump, as N-Triples and as N-Quads, and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not.', // @translate
             ],
             'attributes' => ['id' => self::REGENERATE],
         ]);

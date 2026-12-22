@@ -601,6 +601,7 @@ src/Dataset/                    DatasetDescription (VoID/DCAT), DatasetSummary (
 src/Controller/                 /resource/*, /linked-data/*, /.well-known/void
 src/Job/GenerateDump.php        the background job
 src/Site/BlockLayout/           the "Linked open data" page block
+src/View/Figures.php            counts and file sizes in the reader's locale
 src/View/Helper/LinkedData.php  dreLinkedData($resource) / dreLinkedData()->dataset()
 view/                           block template and admin status panel
 asset/css/dre-linked-data.css   the block's styles, on the theme's tokens
