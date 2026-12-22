@@ -209,6 +209,10 @@ msgstr ""
 msgid "How the data is modelled"
 msgstr ""
 
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Introduction"
+msgstr ""
+
 #: src/Dataset/DatasetSummary.php
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "Item sets"
@@ -329,6 +333,10 @@ msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Optional. Published as the dataset’s contact point (dcat:contactPoint) in the VoID/DCAT description. Nothing is published while this is empty."
+msgstr ""
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Optional. Shown at the top of the block instead of the dataset description from the module configuration, for example on a site in another language. The published dataset description does not change."
 msgstr ""
 
 #: src/Form/ConfigForm.php

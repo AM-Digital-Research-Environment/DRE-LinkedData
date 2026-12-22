@@ -163,6 +163,14 @@ msgid "Example resource #%d (Turtle)"
 msgstr "Ressource d’exemple nº %d (Turtle)"
 
 #: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Introduction"
+msgstr "Introduction"
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Optional. Shown at the top of the block instead of the dataset description from the module configuration, for example on a site in another language. The published dataset description does not change."
+msgstr "Facultatif. Affichée en haut du bloc à la place de la description du jeu de données définie dans la configuration du module, par exemple sur un site dans une autre langue. La description publiée du jeu de données ne change pas."
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
 msgid "Example resource ID"
 msgstr "Identifiant de la ressource d’exemple"
 

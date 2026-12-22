@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **An introduction per page block.** The "Linked open data" block showed the dataset description from the module configuration, one text for every site, so a French page opened with an English paragraph. The block has an "Introduction" field that replaces it on that page. Left empty, nothing changes; the VoID/DCAT description, the RDF and the dumps keep the configured text either way.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

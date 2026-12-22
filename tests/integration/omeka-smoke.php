@@ -866,6 +866,28 @@ try {
     foreach (['Query with SPARQL', 'GROUP BY ?class', 'action="' . $base . '/sparql"', 'name="query"', 'data-dre-ld-sparql', 'People with an ORCID iD', 'PREFIX foaf: <http://xmlns.com/foaf/0.1/>', '"loading":"Loading…"', 'btn--secondary', 'Download data (CSV)', 'role="status" aria-live="polite" aria-atomic="true"'] as $expected) {
         smokeAssert(str_contains($withSparql, $expected), "The block with an endpoint lacks: {$expected}");
     }
+    // The introduction a page gives replaces the configured description there, and only there.
+    $configured = DatasetSettings::fromSettings(new SmokeSettings([DatasetSettings::DESCRIPTION => 'The configured description.']), 'AMIRA Smoke');
+    $layout = new LinkedDataBlock($services->get(DatasetSummary::class), static fn (): DatasetSettings => $configured);
+    foreach (['' => 'The configured description.', 'Une <introduction> française.' => 'Une <introduction> française.'] as $introduction => $shown) {
+        $page = new class ($introduction) extends Omeka\Api\Representation\SitePageBlockRepresentation {
+            public function __construct(private readonly string $introduction)
+            {
+            }
+
+            public function id()
+            {
+                return 12;
+            }
+
+            public function dataValue($key, $default = null)
+            {
+                return $key === 'description' ? $this->introduction : $default;
+            }
+        };
+        $lede = preg_match('~<p class="dre-ld__lede">(.*?)</p>~s', (string) $layout->render($renderer, $page), $match) ? $match[1] : '';
+        smokeAssert($lede === htmlspecialchars($shown, ENT_QUOTES, 'UTF-8'), "The block's introduction is wrong: {$lede}");
+    }
     $status = html_entity_decode($renderer->render('dre-linked-data/admin/status', [
         'summary' => $summary,
         'baseUriWarnings' => DRELinkedData\Module::baseUriWarnings('', 'http://localhost'),

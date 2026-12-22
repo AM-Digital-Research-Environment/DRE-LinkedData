@@ -424,7 +424,9 @@ Add **Linked open data** to a site page (a "Data access" page, say). It shows:
 - the linksets and the vocabulary list.
 
 Before the first dump it says so, and still explains the per-resource route, which already
-works. Editors can set a heading and pick the example resource.
+works. Editors can set a heading, pick the example resource and write an introduction, which
+that page then shows instead of the configured dataset description: a page in another language
+needs its own, since the configured text is one for every site and is what the RDF states.
 
 The query form works without JavaScript: it sends the query to the endpoint with GET and the
 browser shows the raw results. `asset/js/dre-linked-data.js` runs it in place instead. It

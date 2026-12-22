@@ -51,6 +51,14 @@ class LinkedDataBlock extends AbstractBlockLayout implements TemplateableBlockLa
         ]);
         $heading->setValue((string) ($data['heading'] ?? ''));
 
+        $description = new Element\Textarea('o:block[__blockIndex__][o:data][description]');
+        $description->setOptions([
+            'label' => 'Introduction', // @translate
+            'info' => 'Optional. Shown at the top of the block instead of the dataset description from the module configuration, for example on a site in another language. The published dataset description does not change.', // @translate
+        ]);
+        $description->setAttribute('rows', 5);
+        $description->setValue((string) ($data['description'] ?? ''));
+
         $example = new Element\Number('o:block[__blockIndex__][o:data][example_id]');
         $example->setOptions([
             'label' => 'Example resource ID', // @translate
@@ -59,7 +67,7 @@ class LinkedDataBlock extends AbstractBlockLayout implements TemplateableBlockLa
         $example->setAttributes(['min' => 1, 'step' => 1]);
         $example->setValue(isset($data['example_id']) && (int) $data['example_id'] > 0 ? (string) (int) $data['example_id'] : '');
 
-        return $view->formRow($heading) . $view->formRow($example);
+        return $view->formRow($heading) . $view->formRow($description) . $view->formRow($example);
     }
 
     /** @return void */
@@ -77,13 +85,20 @@ class LinkedDataBlock extends AbstractBlockLayout implements TemplateableBlockLa
         $templateViewScript = 'common/block-layout/dre-linked-data'
     ) {
         $exampleId = (int) $block->dataValue('example_id', 0);
+        $summary = $this->summary->build(
+            ($this->datasetSettings)(),
+            $exampleId > 0 ? $exampleId : null
+        );
+        // The configured description is one text for every site, and is what
+        // the RDF states; a page in another language gives its own here.
+        $description = trim((string) $block->dataValue('description', ''));
+        if ($description !== '') {
+            $summary['description'] = $description;
+        }
         return $view->partial($templateViewScript, [
             'block' => $block,
             'heading' => trim((string) $block->dataValue('heading', '')),
-            'summary' => $this->summary->build(
-                ($this->datasetSettings)(),
-                $exampleId > 0 ? $exampleId : null
-            ),
+            'summary' => $summary,
         ]);
     }
 }
