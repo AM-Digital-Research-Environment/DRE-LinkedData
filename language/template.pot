@@ -97,6 +97,10 @@ msgstr ""
 msgid "Download started."
 msgstr ""
 
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download started. The query returned a graph, so the file is in Turtle."
+msgstr ""
+
 #: view/dre-linked-data/admin/status.phtml
 msgid "Download the N-Quads dump (named graphs)"
 msgstr ""
@@ -673,6 +677,10 @@ msgstr ""
 
 #: src/Dataset/DatasetSummary.php
 msgid "research item → project; project → research section; publication → journal, book or series; place → country; person → institution"
+msgstr ""
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "{count} result in {seconds} s."
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml

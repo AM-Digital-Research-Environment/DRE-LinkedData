@@ -345,6 +345,7 @@
     border-radius: var(--radius-md, 0.5rem);
 }
 
+.dre-ld__results:focus-visible,
 .dre-ld__results-scroll:focus-visible {
     outline: 2px solid var(--focus-color, #007a50);
     outline-offset: 2px;
@@ -364,6 +365,8 @@
     font-family: var(--font-mono, ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monaco, consolas, monospace);
     letter-spacing: var(--tracking-normal, 0);
     text-transform: none;
+    /* A variable may not break after its question mark; the box scrolls. */
+    white-space: nowrap;
 }
 
 .dre-ld__results .dre-ld__code {

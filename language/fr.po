@@ -94,6 +94,10 @@ msgstr "Télécharger les données (JSON)"
 msgid "Download started."
 msgstr "Téléchargement lancé."
 
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download started. The query returned a graph, so the file is in Turtle."
+msgstr "Téléchargement lancé. La requête a renvoyé un graphe : le fichier est en Turtle."
+
 #: view/dre-linked-data/admin/status.phtml
 msgid "Download the N-Quads dump (named graphs)"
 msgstr "Télécharger l’export complet en N-Quads (graphes nommés)"
@@ -671,6 +675,10 @@ msgstr "document de recherche → organisation ou lieu"
 #: src/Dataset/DatasetSummary.php
 msgid "research item → project; project → research section; publication → journal, book or series; place → country; person → institution"
 msgstr "document de recherche → projet ; projet → section de recherche ; publication → revue, livre ou collection éditoriale ; lieu → pays ; personne → institution"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "{count} result in {seconds} s."
+msgstr "{count} résultat en {seconds} s."
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "{count} results in {seconds} s."

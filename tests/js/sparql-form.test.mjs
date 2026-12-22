@@ -18,6 +18,7 @@ const LABELS = {
     loading: 'Loading…',
     retry: 'Try again',
     results: '{count} results in {seconds} s.',
+    result: '{count} result in {seconds} s.',
     truncated: 'Showing the first {shown} of {count} results.',
     empty: 'No results match this query.',
     invalid: 'The endpoint could not run this query:',
@@ -27,6 +28,8 @@ const LABELS = {
     error: 'The query could not be run.',
     preparing: 'Preparing the download…',
     downloaded: 'Download started.',
+    downloadedGraph: 'Download started, as Turtle.',
+    graph: 'The query returned a graph.',
     downloadError: 'The results could not be downloaded.',
 };
 
@@ -142,11 +145,11 @@ test('the download buttons appear once the script runs', () => {
 });
 
 test('a successful CSV download leaves the results in place', async () => {
-    const page = setUp((accept) => (accept === 'text/csv' ? new Response('s,n\n1,3\n') : sparqlJson()));
+    const page = setUp((accept) => (accept.startsWith('text/csv') ? new Response('s,n\n1,3\n') : sparqlJson()));
     const table = await withResults(page);
     await page.click(page.csv);
 
-    assert.deepEqual(page.requests.at(-1), 'text/csv');
+    assert.equal(page.requests.at(-1), 'text/csv, text/turtle;q=0.5');
     assert.deepEqual(page.document.saved.map((file) => file.name), ['query-results.csv']);
     assertResultsKept(page, table);
     assert.equal(page.status.textContent, LABELS.downloaded);
@@ -183,7 +186,7 @@ const failures = [
 
 for (const [name, answer, message] of failures) {
     test(`a download failing on ${name} is reported in the status region and keeps the results`, async () => {
-        const page = setUp((accept) => (accept === 'text/csv' ? answer() : sparqlJson()));
+        const page = setUp((accept) => (accept.startsWith('text/csv') ? answer() : sparqlJson()));
         const table = await withResults(page);
         await page.click(page.csv);
 
@@ -197,7 +200,7 @@ for (const [name, answer, message] of failures) {
 }
 
 test('a new query clears the download note', async () => {
-    const page = setUp((accept) => (accept === 'text/csv' ? new Response('', { status: 500 }) : sparqlJson()));
+    const page = setUp((accept) => (accept.startsWith('text/csv') ? new Response('', { status: 500 }) : sparqlJson()));
     await withResults(page);
     await page.click(page.csv);
     assert.equal(page.note.hidden, false);
@@ -217,6 +220,57 @@ test('a failed query still offers Try again', async () => {
 
     const retry = page.results.querySelector('button');
     assert.ok(retry, 'the error state has a button');
+    retry.focus();
     await page.click(retry);
     assert.equal(page.results.dataset.state, 'ready');
+    assert.equal(page.document.activeElement, page.results, 'focus stays with the results');
+});
+
+test('running a query from the form does not move focus', async () => {
+    const page = setUp(sparqlJson);
+    await page.run();
+    assert.equal(page.document.activeElement, page.document.body);
+});
+
+test('a graph query downloads as Turtle, whichever button asks', async () => {
+    // Oxigraph has no CSV or JSON form of a graph: it answers 406 unless Turtle will do.
+    const page = setUp((accept) => (accept.includes('text/turtle')
+        ? new Response('<urn:a> <urn:p> 1 .', { headers: { 'Content-Type': 'text/turtle' } })
+        : new Response('', { status: 406 })));
+    for (const button of [page.csv, page.json]) {
+        await page.click(button);
+        assert.equal(page.status.textContent, LABELS.downloadedGraph);
+        assert.equal(page.note.textContent, LABELS.downloadedGraph);
+    }
+    assert.deepEqual(page.document.saved.map((file) => file.name), ['query-results.ttl', 'query-results.ttl']);
+});
+
+/** SELECT results with one column per variable; each row lists its terms. */
+const select = (vars, ...rows) => () => new Response(JSON.stringify({
+    head: { vars },
+    results: { bindings: rows.map((row) => Object.fromEntries(vars.map((name, i) => [name, row[i]]).filter(([, term]) => term))) },
+}), { headers: { 'Content-Type': 'application/sparql-results+json' } });
+
+test('a heading is aligned with the figures under it', async () => {
+    const figure = { type: 'literal', value: '3', datatype: 'http://www.w3.org/2001/XMLSchema#integer' };
+    const text = { type: 'literal', value: 'three' };
+    const page = setUp(select(['count', 'gaps', 'mixed', 'text', 'unbound'], [figure, figure, figure, text], [figure, null, text, text]));
+    await page.run();
+    const heads = page.results.querySelectorAll('th').map((th) => [th.textContent, th.className]);
+    assert.deepEqual(heads, [['?count', 'dre-ld__numeric'], ['?gaps', 'dre-ld__numeric'], ['?mixed', ''], ['?text', ''], ['?unbound', '']]);
+});
+
+test('one result is not called results', async () => {
+    const page = setUp(select(['s'], [{ type: 'literal', value: 'only' }]));
+    await page.run();
+    assert.match(page.status.textContent, /^1 result in \d+\.\d s\.$/);
+});
+
+test('the scrolling box is a named group', async () => {
+    const page = setUp(sparqlJson);
+    await page.run();
+    const box = page.results.querySelector('.dre-ld__results-scroll');
+    assert.equal(box.getAttribute('role'), 'group');
+    assert.equal(box.getAttribute('aria-label'), page.status.textContent);
+    assert.equal(box.tabIndex, 0);
 });

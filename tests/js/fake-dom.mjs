@@ -80,6 +80,10 @@ export class FakeElement {
     }
 
     replaceChildren(...nodes) {
+        // As in a browser, focus is lost with the element that had it.
+        if ([...this.descendants()].includes(this.ownerDocument.activeElement)) {
+            this.ownerDocument.activeElement = this.ownerDocument.body;
+        }
         for (const child of this.children) {
             child.parentNode = null;
         }
@@ -141,6 +145,10 @@ export class FakeElement {
         this.dispatch('click');
     }
 
+    focus() {
+        this.ownerDocument.activeElement = this;
+    }
+
     // Tables: just enough for the result table.
     createTHead() {
         const head = this.ownerDocument.createElement('thead');
@@ -168,6 +176,7 @@ export class FakeDocument {
         this.body = this.createElement('body');
         /** Every file the page handed to the browser to save. */
         this.saved = [];
+        this.activeElement = this.body;
     }
 
     createElement(tag) {

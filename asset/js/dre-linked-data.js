@@ -63,6 +63,8 @@
         const endpoint = form.getAttribute('action');
         const numbers = new Intl.NumberFormat(document.documentElement.lang || 'en');
         const note = panel.querySelector('.dre-ld__download-note');
+        // Focus moves here from "Try again", which the next state replaces.
+        results.tabIndex = -1;
         // A query and a download each cancel their own predecessor, never the
         // other: a download must not leave a running query's spinner behind.
         let query = null;
@@ -110,6 +112,7 @@
         const ready = (message, content) => {
             const scroll = element('div', 'dre-ld__results-scroll');
             scroll.tabIndex = 0;
+            scroll.setAttribute('role', 'group');
             scroll.setAttribute('aria-label', message);
             scroll.append(content);
             settle('ready', message, [element('p', 'dre-ld__summary', message), scroll]);
@@ -134,6 +137,7 @@
                 button.addEventListener('click', () => {
                     button.disabled = true;
                     retry();
+                    results.focus({ preventScroll: true });
                 });
                 box.append(button);
             }
@@ -180,6 +184,8 @@
             signal,
         });
 
+        const isNumeric = (term) => NUMERIC.test(term?.datatype ?? '');
+
         const cell = (term) => {
             const td = document.createElement('td');
             if (!term) {
@@ -193,7 +199,7 @@
                 td.textContent = `_:${term.value}`;
             } else {
                 td.textContent = term.value;
-                if (NUMERIC.test(term.datatype ?? '')) {
+                if (isNumeric(term)) {
                     td.className = 'dre-ld__numeric';
                 }
                 if (term['xml:lang']) {
@@ -204,15 +210,21 @@
         };
 
         const table = (vars, bindings) => {
+            const rows = bindings.slice(0, MAX_ROWS);
             const node = element('table', 'dre-ld__table');
             const head = node.createTHead().insertRow();
             for (const name of vars) {
                 const th = element('th', null, `?${name}`);
                 th.scope = 'col';
+                // Over its figures; a column that mixes them with text reads from the start.
+                const terms = rows.map((binding) => binding[name]).filter(Boolean);
+                if (terms.length > 0 && terms.every(isNumeric)) {
+                    th.className = 'dre-ld__numeric';
+                }
                 head.append(th);
             }
             const body = node.createTBody();
-            for (const binding of bindings.slice(0, MAX_ROWS)) {
+            for (const binding of rows) {
                 const row = body.insertRow();
                 for (const name of vars) {
                     row.append(cell(binding[name]));
@@ -264,27 +276,33 @@
                 notice('empty', labels.empty);
                 return;
             }
+            const count = numbers.format(bindings.length);
             ready(bindings.length > MAX_ROWS
-                ? format(labels.truncated, { shown: numbers.format(MAX_ROWS), count: numbers.format(bindings.length) })
-                : format(labels.results, { count: numbers.format(bindings.length), seconds }), table(vars, bindings));
+                ? format(labels.truncated, { shown: numbers.format(MAX_ROWS), count })
+                : format(bindings.length === 1 ? labels.result : labels.results, { count, seconds }), table(vars, bindings));
         };
 
         // The results stay as they are: only the status node (and the note
-        // that mirrors it) speaks about a download.
+        // that mirrors it) speaks about a download. A CONSTRUCT or DESCRIBE
+        // query returns a graph, which has no CSV or JSON results form: the
+        // endpoint may answer in Turtle instead, and the file is named after
+        // what came back.
         const download = async (type) => {
             saving?.abort();
             const request = new AbortController();
             saving = request;
             tell(labels.preparing);
             let blob;
+            let graph;
             try {
-                const response = await send(type, request.signal);
+                const response = await send(`${type}, text/turtle;q=0.5`, request.signal);
                 if (!response.ok) {
                     const reason = failure(response, await response.text());
                     const message = reason.message ?? labels.downloadError;
                     tell(reason.detail ? `${message} ${reason.detail}` : message);
                     return;
                 }
+                graph = (response.headers.get('Content-Type') || '').includes('text/turtle');
                 // The body can still fail after the headers arrived (a dropped
                 // connection, a request cut at its time limit).
                 blob = await response.blob();
@@ -298,12 +316,12 @@
             const url = URL.createObjectURL(blob);
             const link = element('a');
             link.href = url;
-            link.download = type === 'text/csv' ? 'query-results.csv' : 'query-results.json';
+            link.download = `query-results.${graph ? 'ttl' : type === 'text/csv' ? 'csv' : 'json'}`;
             document.body.append(link);
             link.click();
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 0);
-            tell(labels.downloaded);
+            tell(graph ? labels.downloadedGraph : labels.downloaded);
         };
 
         form.addEventListener('submit', (event) => {
