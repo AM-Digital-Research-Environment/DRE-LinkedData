@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **French.** The page block, its script's messages and the configuration form are translated (`language/fr.po`, compiled to `fr.mo`), using the terms of DRE-theme's glossary. The module now registers its catalogues with Omeka, which it never did. `composer i18n` compiles them, and `composer i18n:check` fails on a missing string, a lost placeholder, wrong French spacing or a stale `.mo`. The RDF, the dumps and the resource URIs are unchanged.
+
 ## [1.4.0] - 2026-12-21
 
 ### Fixed

@@ -31,8 +31,14 @@
     "integration": "@php tests/integration/omeka-smoke.php",
     "analyse": "phpstan analyse --no-progress --memory-limit=1G",
     "lint:style": "phpcs",
-    "i18n": "@php scripts/extract-strings.php",
-    "i18n:check": "@php scripts/extract-strings.php --check",
+    "i18n": [
+      "@php scripts/extract-strings.php",
+      "@php scripts/build-mo.php"
+    ],
+    "i18n:check": [
+      "@php scripts/extract-strings.php --check",
+      "@php scripts/build-mo.php --check"
+    ],
     "bump-version": "@php scripts/bump-version.php",
     "check": [
       "@lint",

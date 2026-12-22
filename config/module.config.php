@@ -149,6 +149,16 @@ return [
     ],
 
     // ── Instance configuration (override via config/local.config.php) ───────
+    'translator' => [
+        'translation_file_patterns' => [
+            [
+                'type' => 'gettext',
+                'base_dir' => dirname(__DIR__) . '/language',
+                'pattern' => '%s.mo',
+                'text_domain' => null,
+            ],
+        ],
+    ],
     'dre_linked_data' => [
         'scope' => [
             // Site whose public records form this dataset (an allowlist via

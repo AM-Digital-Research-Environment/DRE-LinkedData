@@ -23,8 +23,8 @@ $translate = $this->plugin('translate');
 $locale = (string) $this->lang();
 $numberFormatter = class_exists(\NumberFormatter::class) ? new \NumberFormatter($locale ?: 'en', \NumberFormatter::DECIMAL) : null;
 $number = static fn (int $value): string => $numberFormatter ? (string) $numberFormatter->format($value) : number_format($value);
-$bytes = static function (int $value) use ($numberFormatter): string {
-    $units = ['B', 'KB', 'MB', 'GB'];
+$bytes = static function (int $value) use ($numberFormatter, $translate): string {
+    $units = [$translate('B'), $translate('KB'), $translate('MB'), $translate('GB')];
     $size = (float) $value;
     $unit = 0;
     while ($size >= 1024 && $unit < count($units) - 1) {

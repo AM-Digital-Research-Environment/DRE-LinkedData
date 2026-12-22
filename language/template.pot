@@ -29,6 +29,10 @@ msgstr ""
 msgid "Authors and editors in their published order, as an rdf:List."
 msgstr ""
 
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "B"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Base URI"
 msgstr ""
@@ -181,6 +185,10 @@ msgstr ""
 msgid "Funder."
 msgstr ""
 
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "GB"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Generate the dump now"
 msgstr ""
@@ -215,6 +223,10 @@ msgid "Journals and series"
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
+msgid "KB"
+msgstr ""
+
+#: view/common/block-layout/dre-linked-data.phtml
 msgid "Kinds of record"
 msgstr ""
 
@@ -244,6 +256,10 @@ msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "Loading…"
+msgstr ""
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "MB"
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
