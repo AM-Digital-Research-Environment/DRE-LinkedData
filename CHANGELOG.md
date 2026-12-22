@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-22
+
 ### Changed
 
 - **Omeka S 4.3.0 is tested, not only admitted.** `omeka_version_constraint` (`^4.2.1`) already let the module install on 4.3.0, but the smoke test refused to run on anything except 4.2.1. CI now runs the smoke test and PHPStan on both releases, and a unit test keeps the CI matrix, the smoke test's list and `module.ini` in step.
@@ -492,7 +494,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...v1.4.0
