@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
 ### Added
 
 - **An introduction per page block.** The "Linked open data" block showed the dataset description from the module configuration, one text for every site, so a French page opened with an English paragraph. The block has an "Introduction" field that replaces it on that page. Left empty, nothing changes; the VoID/DCAT description, the RDF and the dumps keep the configured text either way.
@@ -473,7 +475,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...v1.3.0
