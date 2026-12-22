@@ -1,0 +1,661 @@
+# DRE Linked Data – French
+#
+# Terms follow DRE-theme's docs/GLOSSARY-FR.md.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DRE Linked Data\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "A graph's full name is its short name in this pattern:"
+msgstr "Le nom complet d’un graphe est son nom court dans ce modèle :"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Affiliation, past or present: the same link as the person's dcterms:isPartOf."
+msgstr "Affiliation, passée ou présente : le même lien que le dcterms:isPartOf de la personne."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Anyone involved, whatever the role: creator for authors, artists, interviewers and other creators, contributor for every other role."
+msgstr "Toute personne ou organisation associée, quel que soit son rôle : creator pour les auteurs et autrices, artistes, intervieweurs et autres créateurs, contributor pour tous les autres rôles."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Authors and editors in their published order, as an rdf:List."
+msgstr "Auteurs et responsables d’édition dans l’ordre de publication, sous forme de rdf:List."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "B"
+msgstr "o"
+
+#: src/Form/ConfigForm.php
+msgid "Base URI"
+msgstr "URI de base"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Classes"
+msgstr "Classes"
+
+#: src/Form/ConfigForm.php
+msgid "Contact email"
+msgstr "Adresse électronique de contact"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Dataset"
+msgstr "Jeu de données"
+
+#: src/Form/ConfigForm.php
+msgid "Dataset description"
+msgstr "Description du jeu de données"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset description (VoID/DCAT)"
+msgstr "Description du jeu de données (VoID/DCAT)"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Dataset description formats"
+msgstr "Formats de la description du jeu de données"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: all public sites on this installation."
+msgstr "Périmètre du jeu de données : tous les sites publics de cette installation."
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: site #%1$d%2$s."
+msgstr "Périmètre du jeu de données : site nº %1$d%2$s."
+
+#: src/Form/ConfigForm.php
+msgid "Dataset title"
+msgstr "Titre du jeu de données"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download N-Quads"
+msgstr "Télécharger les N-Quads"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download N-Triples"
+msgstr "Télécharger les N-Triples"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download data (CSV)"
+msgstr "Télécharger les données (CSV)"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download data (JSON)"
+msgstr "Télécharger les données (JSON)"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download started."
+msgstr "Téléchargement lancé."
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Download the N-Quads dump (named graphs)"
+msgstr "Télécharger l’export complet en N-Quads (graphes nommés)"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Download the dataset"
+msgstr "Télécharger le jeu de données"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Download the dump"
+msgstr "Télécharger l’export complet"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Dump generated"
+msgstr "Date de l’export complet"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Dump is out of date (%1$s changes since %2$s). Every resource URI already serves the current data."
+msgstr "L’export complet n’est plus à jour (modifications : %1$s depuis le %2$s). L’URI de chaque ressource donne déjà les données actuelles."
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dump is out of date (%1$s changes since %2$s). Tick \"Generate the dump now\" below, or run scripts/generate-dump.php."
+msgstr "L’export complet n’est plus à jour (modifications : %1$s depuis le %2$s). Cochez « Générer l’export complet maintenant » ci-dessous, ou exécutez scripts/generate-dump.php."
+
+#: src/Form/ConfigForm.php
+msgid "Enter an absolute http(s) URI without a query or fragment."
+msgstr "Saisissez une URI http(s) absolue, sans requête ni fragment."
+
+#: src/Form/ConfigForm.php
+msgid "Enter an absolute http(s) URI."
+msgstr "Saisissez une URI http(s) absolue."
+
+#: src/Form/ConfigForm.php
+msgid "Enter an email address."
+msgstr "Saisissez une adresse électronique."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Every link points at another resource URI, never at a plain name. To find everything that points at a record, whatever the predicate, ask for ?record ?predicate followed by its URI."
+msgstr "Chaque lien pointe vers l’URI d’une autre ressource, jamais vers un simple nom. Pour trouver tout ce qui pointe vers une notice, quel que soit le prédicat, demandez ?record ?predicate suivi de son URI."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Every public item, item set and media has a permanent identifier:"
+msgstr "Chaque contenu, collection ou média public a un identifiant pérenne :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Every record, whatever its kind, is a resource with a URI of the same form. Its class (rdf:type) says what kind of record it is, and in the N-Quads dump each kind also sits in a named graph of its own. A query without GRAPH reads all of them together."
+msgstr "Chaque notice, quelle que soit sa nature, est une ressource dont l’URI a la même forme. Sa classe (rdf:type) indique le type de notice et, dans l’export complet en N-Quads, chaque type se trouve aussi dans son propre graphe nommé. Une requête sans GRAPH les lit tous ensemble."
+
+#: src/Form/ConfigForm.php
+msgid "Every resource is identified as {base}/resource/{id}. Identifiers are meant to be permanent: set this once to the public address of the site (no trailing slash) and do not change it afterwards. Leave empty to use the address Omeka is currently reached at."
+msgstr "Chaque ressource est identifiée par {base}/resource/{id}. Ces identifiants doivent être pérennes : indiquez ici une fois pour toutes l’adresse publique du site (sans barre oblique finale) et ne la modifiez plus. Laissez vide pour utiliser l’adresse par laquelle on accède actuellement à Omeka."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Everyone who worked on a project's records"
+msgstr "Toutes les personnes ayant travaillé sur les notices d’un projet"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Everything linked to a person, whatever the role"
+msgstr "Tout ce qui est lié à une personne, quel que soit son rôle"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Example"
+msgstr "Exemple"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Example record formats"
+msgstr "Formats de la notice d’exemple"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Example resource #%d (Turtle)"
+msgstr "Ressource d’exemple nº %d (Turtle)"
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Example resource ID"
+msgstr "Identifiant de la ressource d’exemple"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Example:"
+msgstr "Exemple :"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Excluded item sets: %s."
+msgstr "Collections exclues : %s."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "From → to"
+msgstr "De → vers"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Funder."
+msgstr "Bailleur de fonds."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "GB"
+msgstr "Go"
+
+#: src/Form/ConfigForm.php
+msgid "Generate the dump now"
+msgstr "Générer l’export complet maintenant"
+
+#: Module.php
+msgid "Generating the Linked Data dump in the background (job #%d)."
+msgstr "Génération de l’export complet des données liées en arrière-plan (tâche nº %d)."
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Heading"
+msgstr "Titre"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "How records link to each other"
+msgstr "Comment les notices sont liées entre elles"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "How the data is modelled"
+msgstr "Comment les données sont modélisées"
+
+#: src/Dataset/DatasetSummary.php
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Item sets"
+msgstr "Collections"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Items"
+msgstr "Contenus"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Journals and series"
+msgstr "Revues et collections éditoriales"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "KB"
+msgstr "Ko"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Kinds of record"
+msgstr "Types de notices"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Last generated %1$s: %2$s triples for %3$s items, %4$s item sets and %5$s media (%6$s bytes)."
+msgstr "Dernière génération le %1$s : %2$s triplets pour %3$s contenus, %4$s collections et %5$s médias (%6$s octets)."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Link"
+msgstr "Lien"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "Linked Data dump"
+msgstr "Export complet des données liées"
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Linked open data"
+msgstr "Données ouvertes liées"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Links"
+msgstr "Liens"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Links to other datasets"
+msgstr "Liens vers d’autres jeux de données"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Loading…"
+msgstr "Chargement…"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "MB"
+msgstr "Mo"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Meaning"
+msgstr "Signification"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Media"
+msgstr "Médias"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Media (files)"
+msgstr "Médias (fichiers)"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Member; dcterms:creator on a project names its principal investigators."
+msgstr "Membre ; dcterms:creator sur un projet désigne ses responsables scientifiques."
+
+#: src/Form/ConfigForm.php
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Metadata licence"
+msgstr "Licence des métadonnées"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Most frequent subjects"
+msgstr "Sujets les plus fréquents"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Named graph"
+msgstr "Graphe nommé"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Named graphs and their size"
+msgstr "Graphes nommés et leur taille"
+
+#: Module.php
+msgid "No base URI is set. Identifiers currently follow the address Omeka is reached at, which can change; set the base URI to the public https address before publishing."
+msgstr "Aucune URI de base n’est définie. Les identifiants suivent l’adresse par laquelle on accède à Omeka, qui peut changer : indiquez l’adresse publique en https avant de publier."
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "No dump has been generated yet. Tick \"Generate the dump now\" below and save."
+msgstr "Aucun export complet n’a encore été généré. Cochez « Générer l’export complet maintenant » ci-dessous et enregistrez."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "No results match this query."
+msgstr "Aucun résultat ne correspond à cette requête."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "No: the pattern does not match."
+msgstr "Non : le motif ne correspond pas."
+
+#: src/Form/ConfigForm.php
+msgid "One or two sentences on what the dataset covers, for data catalogues and the page block."
+msgstr "Une ou deux phrases sur le contenu du jeu de données, pour les catalogues de données et le bloc de page."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Opened in a browser, it leads to the record page. Requested by a Linked Data client, it returns RDF in the format asked for."
+msgstr "Ouvert dans un navigateur, il mène à la page de la notice. Demandé par un client de données liées, il renvoie du RDF dans le format souhaité."
+
+#: src/Form/ConfigForm.php
+msgid "Optional. An identifier for the publisher, such as its Wikidata entity or ROR record."
+msgstr "Facultatif. Un identifiant de l’éditeur, par exemple son entité Wikidata ou sa notice ROR."
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Optional. Leave empty when the page title already introduces the block."
+msgstr "Facultatif. Laissez vide si le titre de la page introduit déjà le bloc."
+
+#: src/Form/ConfigForm.php
+msgid "Optional. Published as the dataset’s contact point (dcat:contactPoint) in the VoID/DCAT description. Nothing is published while this is empty."
+msgstr "Facultatif. Publiée comme point de contact du jeu de données (dcat:contactPoint) dans la description VoID/DCAT. Rien n’est publié tant que ce champ est vide."
+
+#: src/Form/ConfigForm.php
+msgid "Optional. The address of a read-only SPARQL endpoint loaded from this dataset’s dump, such as https://example.org/sparql. The module does not run one: set this only once the endpoint answers. It is then advertised in the VoID/DCAT description (void:sparqlEndpoint) and offered on the Linked open data page block with an example query. Nothing is advertised while this is empty."
+msgstr "Facultatif. L’adresse d’un point d’accès SPARQL en lecture seule, chargé depuis l’export complet de ce jeu de données, par exemple https://example.org/sparql. Le module n’en fournit pas : n’indiquez cette adresse que lorsque le point d’accès répond. Il est alors annoncé dans la description VoID/DCAT (void:sparqlEndpoint) et proposé dans le bloc de page « Données ouvertes liées » avec un exemple de requête. Rien n’est annoncé tant que ce champ est vide."
+
+#: src/Site/BlockLayout/LinkedDataBlock.php
+msgid "Optional. The public item used to demonstrate the URI pattern. By default, the most richly described item in the latest dump."
+msgstr "Facultatif. Le contenu public qui illustre le modèle d’URI. Par défaut, le contenu le plus richement décrit du dernier export complet."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Organisations"
+msgstr "Organisations"
+
+#: src/Dataset/DatasetSummary.php
+msgid "People with an ORCID iD, and their institutions"
+msgstr "Personnes ayant un identifiant ORCID et leurs institutions"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Persons"
+msgstr "Personnes"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Place of origin."
+msgstr "Lieu d’origine."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Places"
+msgstr "Lieux"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Places of origin, with coordinates"
+msgstr "Lieux d’origine, avec leurs coordonnées"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Podcasts, videos, Cluster Chronicles"
+msgstr "Podcasts, vidéos, Chroniques du Cluster"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Predicate"
+msgstr "Prédicat"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Preparing the download…"
+msgstr "Préparation du téléchargement…"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Projects"
+msgstr "Projets"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Projects and their number of records"
+msgstr "Projets et nombre de leurs notices"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Projects by research section, with their investigators"
+msgstr "Projets par section de recherche, avec leurs responsables scientifiques"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Projects running in a given year"
+msgstr "Projets en cours pendant une année donnée"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Publications"
+msgstr "Publications"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Publications and their authors"
+msgstr "Publications et leurs auteurs"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Publisher"
+msgstr "Éditeur"
+
+#: src/Form/ConfigForm.php
+msgid "Publisher URI"
+msgstr "URI de l’éditeur"
+
+#: src/Form/ConfigForm.php
+msgid "Publisher name"
+msgstr "Nom de l’éditeur"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Query"
+msgstr "Requête"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Query results"
+msgstr "Résultats de la requête"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Query with SPARQL"
+msgstr "Interroger avec SPARQL"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Records"
+msgstr "Notices"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Records about a subject"
+msgstr "Notices sur un sujet"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Records matched to Wikidata, by class"
+msgstr "Notices alignées avec Wikidata, par classe"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Research items"
+msgstr "Documents de recherche"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Research items by type"
+msgstr "Documents de recherche par type"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Research sections"
+msgstr "Sections de recherche"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Resource URIs"
+msgstr "URI des ressources"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Resources by class"
+msgstr "Ressources par classe"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Run this query"
+msgstr "Exécuter cette requête"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "SHA-256"
+msgstr "SHA-256"
+
+#: src/Form/ConfigForm.php
+msgid "SPARQL endpoint"
+msgstr "Point d’accès SPARQL"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Send a query with GET or POST, following the SPARQL 1.1 Protocol. The Accept header chooses JSON, XML, CSV or TSV results. Or write one below, or start from an example, and run it here:"
+msgstr "Envoyez une requête en GET ou en POST, selon le protocole SPARQL 1.1. L’en-tête Accept détermine le format des résultats : JSON, XML, CSV ou TSV. Vous pouvez aussi écrire une requête ci-dessous, ou partir d’un exemple, et l’exécuter ici :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Showing the first {shown} of {count} results. Download them all as CSV or JSON."
+msgstr "Affichage des {shown} premiers résultats sur {count}. Téléchargez-les tous en CSV ou en JSON."
+
+#: src/Form/ConfigForm.php
+msgid "Starts a background job that rewrites the N-Triples dump and the figures in the dataset description. Run it after a sync (or schedule scripts/generate-dump.php): individual resource documents are always live, the dump is not."
+msgstr "Lance une tâche en arrière-plan qui réécrit l’export complet en N-Triples et les chiffres de la description du jeu de données. À lancer après une synchronisation (ou planifiez scripts/generate-dump.php) : les documents des ressources sont toujours à jour, l’export complet ne l’est pas."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Subjects that occur together"
+msgstr "Sujets qui apparaissent ensemble"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Subjects, languages, genres and other concepts"
+msgstr "Sujets, langues, genres et autres concepts"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The SPARQL endpoint is temporarily unavailable."
+msgstr "Le point d’accès SPARQL est temporairement indisponible."
+
+#: Module.php
+msgid "The base URI uses http. Permanent identifiers in production should use https."
+msgstr "L’URI de base utilise http. En production, les identifiants pérennes devraient utiliser https."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The complete public graph as gzipped N-Triples, ready to load into a triplestore such as Apache Jena Fuseki."
+msgstr "L’ensemble du graphe public en N-Triples compressés (gzip), prêt à être chargé dans un triplestore tel qu’Apache Jena Fuseki."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The dataset description (VoID and DCAT) lists the vocabularies, the links to other datasets and the current figures:"
+msgstr "La description du jeu de données (VoID et DCAT) indique les vocabulaires, les liens vers d’autres jeux de données et les chiffres actuels :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The dump will appear here once it has been generated."
+msgstr "L’export complet apparaîtra ici une fois généré."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The endpoint could not run this query:"
+msgstr "Le point d’accès n’a pas pu exécuter cette requête :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The full data dump has not been published yet. Every public record is already available as Linked Data through its resource URI, described below."
+msgstr "L’export complet des données n’a pas encore été publié. Chaque notice publique est déjà disponible sous forme de données liées grâce à l’URI de sa ressource, décrite ci-dessous."
+
+#: src/Dataset/DatasetSummary.php
+msgid "The item sets it belongs to and its files."
+msgstr "Les collections dont elle fait partie et ses fichiers."
+
+#: src/Form/ConfigForm.php
+msgid "The licence URI for the published metadata, e.g. https://creativecommons.org/publicdomain/zero/1.0/ or https://creativecommons.org/licenses/by/4.0/. It is stated on every RDF document and on the dump. Nothing is claimed while this is empty."
+msgstr "L’URI de la licence des métadonnées publiées, par exemple https://creativecommons.org/publicdomain/zero/1.0/ ou https://creativecommons.org/licenses/by/4.0/. Elle est indiquée dans chaque document RDF et dans l’export complet. Aucune licence n’est annoncée tant que ce champ est vide."
+
+#: src/Form/ConfigForm.php
+msgid "The organisation responsible for the dataset."
+msgstr "L’organisation responsable du jeu de données."
+
+#: src/Dataset/DatasetSummary.php
+msgid "The precise role (author, research team member, interviewer, sponsor, …), from the MARC relators."
+msgstr "Le rôle précis (auteur, membre de l’équipe de recherche, intervieweur, commanditaire…), d’après les codes de fonction MARC."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The query could not be run."
+msgstr "La requête n’a pas pu être exécutée."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The query returned a graph, shown as Turtle."
+msgstr "La requête a renvoyé un graphe, affiché en Turtle."
+
+#: src/Dataset/DatasetSummary.php
+msgid "The record's immediate whole."
+msgstr "L’ensemble dont la notice fait directement partie."
+
+#: src/Dataset/DatasetSummary.php
+msgid "The records of a project"
+msgstr "Les notices d’un projet"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The results could not be downloaded."
+msgstr "Les résultats n’ont pas pu être téléchargés."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The results were cut short, perhaps because the query took too long. Add a LIMIT, or download the results instead."
+msgstr "Les résultats sont incomplets, peut-être parce que la requête a duré trop longtemps. Ajoutez une clause LIMIT, ou téléchargez plutôt les résultats."
+
+#: src/Dataset/DatasetSummary.php
+msgid "The same entity, or a matching concept, in another dataset."
+msgstr "La même entité, ou un concept équivalent, dans un autre jeu de données."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The same graph can be queried directly at a read-only SPARQL endpoint, loaded from the dump:"
+msgstr "Le même graphe peut être interrogé directement sur un point d’accès SPARQL en lecture seule, chargé depuis l’export complet :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "The same statements as N-Quads, with each kind of record (research items, publications, persons, places, …) in a named graph of its own:"
+msgstr "Les mêmes énoncés en N-Quads, chaque type de notice (documents de recherche, publications, personnes, lieux…) dans son propre graphe nommé :"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Too many queries at once. Wait a moment and try again."
+msgstr "Trop de requêtes à la fois. Patientez un instant, puis réessayez."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Triples"
+msgstr "Triplets"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Type of resource, language, genre, target audience."
+msgstr "Type de ressource, langue, genre, public cible."
+
+#: src/Form/ConfigForm.php
+msgid "Used in the VoID/DCAT description and on the Linked open data page block. Defaults to the site title."
+msgstr "Utilisé dans la description VoID/DCAT et dans le bloc de page « Données ouvertes liées ». Par défaut, le titre du site."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Vocabularies used (%s)"
+msgstr "Vocabulaires utilisés (%s)"
+
+#: src/Dataset/DatasetSummary.php
+msgid "What the record is about."
+msgstr "Ce dont traite la notice."
+
+#: src/Dataset/DatasetSummary.php
+msgid "Where research items are held"
+msgstr "Où sont conservés les documents de recherche"
+
+#: src/Dataset/DatasetSummary.php
+msgid "Where the original is held now."
+msgstr "Lieu ou organisation où l’original est conservé aujourd’hui."
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "Yes: the pattern matches."
+msgstr "Oui : le motif correspond."
+
+#: src/Dataset/DatasetSummary.php
+msgid "entity or concept → Wikidata, GND, Library of Congress, ORCID, …"
+msgstr "entité ou concept → Wikidata, GND, Bibliothèque du Congrès, ORCID…"
+
+#: src/Dataset/DatasetSummary.php
+msgid "item → item set; item → media"
+msgstr "contenu → collection ; contenu → média"
+
+#: src/Dataset/DatasetSummary.php
+msgid "person → organisation"
+msgstr "personne → organisation"
+
+#: src/Dataset/DatasetSummary.php
+msgid "project or research section → person"
+msgstr "projet ou section de recherche → personne"
+
+#: src/Dataset/DatasetSummary.php
+msgid "publication → list of persons"
+msgstr "publication → liste de personnes"
+
+#: src/Dataset/DatasetSummary.php
+msgid "record or project → organisation"
+msgstr "notice ou projet → organisation"
+
+#: src/Dataset/DatasetSummary.php
+msgid "record → concept"
+msgstr "notice → concept"
+
+#: src/Dataset/DatasetSummary.php
+msgid "record → concept, person, organisation or place"
+msgstr "notice → concept, personne, organisation ou lieu"
+
+#: src/Dataset/DatasetSummary.php
+msgid "record → person or organisation"
+msgstr "notice → personne ou organisation"
+
+#: src/Dataset/DatasetSummary.php
+msgid "record → place"
+msgstr "notice → lieu"
+
+#: src/Dataset/DatasetSummary.php
+msgid "research item → organisation or place"
+msgstr "document de recherche → organisation ou lieu"
+
+#: src/Dataset/DatasetSummary.php
+msgid "research item → project; project → research section; publication → journal, book or series; place → country; person → institution"
+msgstr "document de recherche → projet ; projet → section de recherche ; publication → revue, livre ou collection éditoriale ; lieu → pays ; personne → institution"
+
+#: view/common/block-layout/dre-linked-data.phtml
+msgid "{count} results in {seconds} s."
+msgstr "{count} résultats en {seconds} s."
+
+#: scripts/extract-strings.php
+msgid "…"
+msgstr "…"

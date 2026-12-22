@@ -36,6 +36,7 @@
 /scripts/check-design-tokens.mjs export-ignore
 /scripts/bump-version.php        export-ignore
 /scripts/extract-strings.php     export-ignore
+/scripts/build-mo.php            export-ignore
 /CITATION.cff    export-ignore
 /.editorconfig   export-ignore
 /AGENTS.md       export-ignore
