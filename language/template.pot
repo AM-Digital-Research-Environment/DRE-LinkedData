@@ -69,6 +69,10 @@ msgstr ""
 msgid "Dataset scope: site #%1$d%2$s."
 msgstr ""
 
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: there is no site yet, so no record is published."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Dataset title"
 msgstr ""
@@ -513,6 +517,10 @@ msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "The dataset description (VoID and DCAT) lists the vocabularies, the links to other datasets and the current figures:"
+msgstr ""
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "The dataset’s site is private. Its public records are still published as Linked Data, without links to their pages."
 msgstr ""
 
 #: view/common/block-layout/dre-linked-data.phtml

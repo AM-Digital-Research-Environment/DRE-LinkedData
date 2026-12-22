@@ -163,8 +163,7 @@ class Module extends AbstractModule
         // private pages stay plain HTML without Vary: Accept.
         $services = $this->getServiceLocator();
         $siteSlug = (string) $match->getParam('site-slug', '');
-        $datasetSlug = $services->get(Service\DefaultSite::class)->slug();
-        if ($siteSlug !== '' && $datasetSlug !== null && $siteSlug !== $datasetSlug) {
+        if ($siteSlug !== '' && !$services->get(Service\DatasetSite::class)->hasPagesAt($siteSlug)) {
             return null;
         }
         if (!$services->get(OmekaSource::class)->isVisible($id)) {
@@ -377,15 +376,15 @@ class Module extends AbstractModule
             $summary = $services->get(DatasetSummary::class)->build($services->get(DatasetSettings::class));
             $source = $services->get(OmekaSource::class);
             $dump = $services->get(DumpStore::class)->state();
-            $defaultSite = $services->get(Service\DefaultSite::class);
+            $site = $services->get(Service\DatasetSite::class);
             $status = $renderer->partial('dre-linked-data/admin/status', [
                 'summary' => $summary,
                 'membershipChanged' => $dump !== null && $services->get(DumpGenerator::class)->membershipChanged($dump),
                 'baseUriWarnings' => self::baseUriWarnings((string) $settings->get(DatasetSettings::BASE_URI, ''), $effectiveBase),
                 'scope' => [
                     'siteId' => $source->siteId(),
-                    'siteTitle' => $defaultSite->title(),
-                    'siteSlug' => $defaultSite->slug(),
+                    'siteSlug' => $site->slug(),
+                    'sitePrivate' => $site->isPrivate(),
                     'excludedItemSetIds' => $source->excludedItemSetIds(),
                 ],
             ]);

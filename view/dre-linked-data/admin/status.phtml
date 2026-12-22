@@ -6,7 +6,7 @@
  * @var array<string,mixed> $summary see DRELinkedData\Dataset\DatasetSummary::build()
  * @var bool $membershipChanged other records are published now than when the dump was taken
  * @var string[] $baseUriWarnings untranslated, see DRELinkedData\Module::baseUriWarnings()
- * @var array{siteId:?int,siteTitle:string,siteSlug:?string,excludedItemSetIds:int[]}|null $scope
+ * @var array{siteId:?int,siteSlug:?string,sitePrivate:bool,excludedItemSetIds:int[]}|null $scope
  */
 
 $escape = $this->plugin('escapeHtml');
@@ -51,8 +51,13 @@ $number = static fn (int $value): string => $numberFormatter ? (string) $numberF
     <p><?php echo $escape($translate('No dump has been generated yet. Tick "Generate the dump now" below and save.')); ?></p>
     <?php endif; ?>
     <?php if ($scope !== null): ?>
+    <?php if ($scope['sitePrivate']): ?>
+    <ul class="messages"><li class="warning"><?php echo $escape($translate('The dataset’s site is private. Its public records are still published as Linked Data, without links to their pages.')); ?></li></ul>
+    <?php endif; ?>
     <p>
-        <?php if ($scope['siteId'] !== null): ?>
+        <?php if ($scope['siteId'] === \DRELinkedData\Service\DatasetSite::NONE): ?>
+            <?php echo $escape($translate('Dataset scope: there is no site yet, so no record is published.')); ?>
+        <?php elseif ($scope['siteId'] !== null): ?>
             <?php echo $escape(sprintf(
                 $translate('Dataset scope: site #%1$d%2$s.'),
                 $scope['siteId'],

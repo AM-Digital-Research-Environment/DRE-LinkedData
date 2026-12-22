@@ -66,6 +66,10 @@ msgstr "Périmètre du jeu de données : tous les sites publics de cette instal
 msgid "Dataset scope: site #%1$d%2$s."
 msgstr "Périmètre du jeu de données : site nº %1$d%2$s."
 
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dataset scope: there is no site yet, so no record is published."
+msgstr "Périmètre du jeu de données : il n’y a encore aucun site, donc aucune notice n’est publiée."
+
 #: src/Form/ConfigForm.php
 msgid "Dataset title"
 msgstr "Titre du jeu de données"
@@ -511,6 +515,10 @@ msgstr "L’ensemble du graphe public en N-Triples compressés (gzip), prêt à 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "The dataset description (VoID and DCAT) lists the vocabularies, the links to other datasets and the current figures:"
 msgstr "La description du jeu de données (VoID et DCAT) indique les vocabulaires, les liens vers d’autres jeux de données et les chiffres actuels :"
+
+#: view/dre-linked-data/admin/status.phtml
+msgid "The dataset’s site is private. Its public records are still published as Linked Data, without links to their pages."
+msgstr "Le site du jeu de données est privé. Ses notices publiques restent publiées sous forme de données liées, sans lien vers leurs pages."
 
 #: view/common/block-layout/dre-linked-data.phtml
 msgid "The dump will appear here once it has been generated."

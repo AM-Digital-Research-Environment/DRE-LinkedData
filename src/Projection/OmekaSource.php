@@ -52,7 +52,7 @@ class OmekaSource
     /** @var int[] item sets withheld with their items and media */
     private readonly array $excludedItemSetIds;
 
-    /** Site id allowlist (null = all sites on the installation). */
+    /** Site id allowlist: null for every site, an id no site has (0) for no record at all. */
     private readonly ?int $siteId;
 
     /** @param int[] $excludedItemSetIds */
@@ -64,7 +64,7 @@ class OmekaSource
         $ids = array_values(array_unique(array_filter(array_map('intval', $excludedItemSetIds), static fn (int $id): bool => $id > 0)));
         sort($ids);
         $this->excludedItemSetIds = $ids;
-        $this->siteId = ($siteId !== null && $siteId > 0) ? $siteId : null;
+        $this->siteId = $siteId;
     }
 
     public function siteId(): ?int

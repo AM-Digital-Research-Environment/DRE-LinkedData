@@ -5,11 +5,11 @@ namespace DRELinkedData\Dataset;
 
 use DRELinkedData\Projection\OmekaSource;
 use DRELinkedData\Projection\UriScheme;
-use DRELinkedData\Service\DefaultSite;
+use DRELinkedData\Service\DatasetSite;
 
 /**
  * The dataset's landing page: the public site page that carries the Linked
- * open data block, on the default site first.
+ * open data block, on the dataset's site.
  *
  * It is the page catalogues and dataset search engines should send people to
  * (`dcat:landingPage`, the schema.org Dataset's `url`), and the page a browser
@@ -26,7 +26,7 @@ final class LandingPage
 
     public function __construct(
         private readonly OmekaSource $source,
-        private readonly DefaultSite $site,
+        private readonly DatasetSite $site,
         private readonly UriScheme $uris,
     ) {
     }
@@ -36,9 +36,8 @@ final class LandingPage
         if (!$this->resolved) {
             $this->resolved = true;
             try {
-                $siteId = $this->source->siteId() ?? $this->site->get()?->id();
-                $siteIdInt = $siteId !== null ? (int) $siteId : null;
-                $pages = $this->source->pagesWithBlock(self::BLOCK_LAYOUT, $siteIdInt, $siteIdInt !== null);
+                $siteId = $this->site->id();
+                $pages = $this->source->pagesWithBlock(self::BLOCK_LAYOUT, $siteId, $siteId !== null);
                 $this->url = $pages ? $this->uris->sitePage($pages[0]['site_slug'], $pages[0]['page_slug']) : null;
             } catch (\Throwable) {
                 $this->url = null;

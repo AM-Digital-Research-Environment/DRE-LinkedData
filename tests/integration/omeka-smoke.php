@@ -63,7 +63,7 @@ use DRELinkedData\Projection\SameAs;
 use DRELinkedData\Projection\UriScheme;
 use DRELinkedData\Rdf\Format;
 use DRELinkedData\Rdf\RdfWriter;
-use DRELinkedData\Service\DefaultSite;
+use DRELinkedData\Service\DatasetSite;
 use DRELinkedData\Service\Factory;
 use DRELinkedData\Settings\DatasetSettings;
 use DRELinkedData\Site\BlockLayout\LinkedDataBlock;
@@ -96,36 +96,6 @@ final class SmokeSettings extends Omeka\Settings\Settings
     public function delete($id)
     {
         unset($this->values[$id]);
-    }
-}
-
-final class SmokeSite extends Omeka\Api\Representation\SiteRepresentation
-{
-    public function __construct()
-    {
-    }
-
-    public function id()
-    {
-        return 1;
-    }
-
-    public function slug()
-    {
-        return 'amira';
-    }
-
-    public function title()
-    {
-        return 'AMIRA Smoke';
-    }
-}
-
-final class SmokeDefaultSite extends DefaultSite
-{
-    public function get(): ?Omeka\Api\Representation\SiteRepresentation
-    {
-        return new SmokeSite();
     }
 }
 
@@ -178,7 +148,7 @@ try {
             'CREATE TABLE resource (id INTEGER PRIMARY KEY, resource_type VARCHAR(255), title TEXT, resource_class_id INTEGER,
                 resource_template_id INTEGER, is_public INTEGER, created VARCHAR(32), modified VARCHAR(32))',
             'CREATE TABLE resource_template (id INTEGER PRIMARY KEY, label VARCHAR(190), title_property_id INTEGER)',
-            'CREATE TABLE site (id INTEGER PRIMARY KEY, slug VARCHAR(190), is_public INTEGER)',
+            'CREATE TABLE site (id INTEGER PRIMARY KEY, slug VARCHAR(190), title VARCHAR(190), is_public INTEGER)',
             'CREATE TABLE site_page (id INTEGER PRIMARY KEY, site_id INTEGER, slug VARCHAR(190), is_public INTEGER)',
             'CREATE TABLE site_page_block (id INTEGER PRIMARY KEY, page_id INTEGER, layout VARCHAR(80), position INTEGER)',
             'CREATE TABLE media (id INTEGER PRIMARY KEY, item_id INTEGER, ingester VARCHAR(255), source TEXT, media_type VARCHAR(190),
@@ -195,7 +165,7 @@ try {
             "INSERT INTO resource_class VALUES (1, 3, 'Person'), (5, 4, 'AuthorityFile')",
             // Template 6 (authority) titles by dcterms:alternative; 10 (research items) has no title property.
             "INSERT INTO resource_template VALUES (6, 'Authority', 21), (10, 'Research item', NULL)",
-            "INSERT INTO site VALUES (1, 'amira', 1), (2, 'hidden', 0), (3, 'icdl', 1)",
+            "INSERT INTO site VALUES (1, 'amira', 'AMIRA Smoke', 1), (2, 'hidden', 'Hidden', 0), (3, 'icdl', 'ICDL', 1)",
             "INSERT INTO site_page VALUES (1, 1, 'about', 1), (2, 1, 'data', 1), (3, 2, 'secret-data', 1), (4, 1, 'draft-data', 0), (5, 3, 'icdl-data', 1)",
             "INSERT INTO site_page_block VALUES (1, 1, 'html', 1), (2, 2, 'dreLinkedData', 1), (3, 3, 'dreLinkedData', 1), (4, 4, 'dreLinkedData', 1), (5, 5, 'dreLinkedData', 1)",
         ] as $sql
@@ -278,6 +248,7 @@ try {
     $config['file_store']['local']['base_path'] = $filesPath;
 
     $settings = new SmokeSettings([
+        'default_site' => 1,
         DatasetSettings::BASE_URI => $base,
         DatasetSettings::PUBLISHER_NAME => 'Africa Multiple Cluster of Excellence',
         DatasetSettings::LICENCE => 'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -291,9 +262,6 @@ try {
     $services->setService('Omeka\Connection', $connection);
     $services->setService('Omeka\Settings', $settings);
     $services->setService('Omeka\Logger', $logger);
-    $services->setService('Omeka\ApiManager', reflected(Omeka\Api\Manager::class));
-    $services->setAllowOverride(true);
-    $services->setService(DefaultSite::class, new SmokeDefaultSite(reflected(Omeka\Api\Manager::class), $settings));
 
     foreach (
         [OmekaSource::class, UriScheme::class, IdentityLinks::class, ResourceProjector::class, RdfWriter::class,
@@ -635,6 +603,63 @@ try {
     smokeAssert($freshModule->isSessionless($ownRoute), 'The module\'s own routes are served without a session.');
     $freshModule->releaseSession($ownRoute);
 
+    // ── Which site the dataset is, whoever asks ───────────────────────────
+    // The module wired as on another installation: these settings, this scope.site_id.
+    $installation = static function (array $values, ?int $siteId) use ($config, $connection, $base, $logger, $factory, $route): array {
+        $config['dre_linked_data']['scope']['site_id'] = $siteId;
+        $other = new Laminas\ServiceManager\ServiceManager($config['service_manager']);
+        $other->setService('Config', $config);
+        $other->setService('Omeka\Connection', $connection);
+        $other->setService('Omeka\Settings', new SmokeSettings($values + [DatasetSettings::BASE_URI => $base]));
+        $other->setService('Omeka\Logger', $logger);
+        $module = new DRELinkedData\Module();
+        $module->setServiceLocator($other);
+        $negotiates = static function (string $path) use ($module, $route): bool {
+            $request = new Request();
+            $request->getHeaders()->addHeaderLine('Accept', 'text/turtle');
+            $event = new MvcEvent();
+            $event->setRouteMatch($route($path));
+            $event->setRequest($request);
+            $event->setResponse(new Response());
+            (new Laminas\Mvc\ModuleRouteListener())->onRoute($event);
+            return $module->negotiateRecordPage($event) !== null;
+        };
+        return [$other->get(OmekaSource::class)->idsAfter(0, 100), $other->get(UriScheme::class), $negotiates, $other];
+    };
+    $amiraIds = [1, 3, 4, 7, 10, 11, 12];
+    $icdlIds = [13, 14, 15];
+
+    [$ids, $uris, $negotiates] = $installation([], null);
+    smokeAssert($ids === $amiraIds && $uris->siteSlug() === 'amira', 'Without a default site, the first site is the dataset: ' . json_encode($ids));
+
+    // Private to visitors and cron, not to an administrator: the dataset must
+    // be the same for all of them, and never the next public site.
+    $connection->update('site', ['is_public' => 0], ['id' => 1]);
+    [$ids, $uris, $negotiates, $private] = $installation(['default_site' => 1], null);
+    smokeAssert($ids === $amiraIds, 'A private default site keeps its dataset; got ' . json_encode($ids));
+    smokeAssert($uris->page(7, 'item') === null && $private->get(DRELinkedData\Dataset\LandingPage::class)->url() === null, 'Nobody can open the pages of a private site.');
+    smokeAssert($private->get(DatasetSettings::class)->title === '' && $private->get(DatasetSite::class)->isPrivate(), 'The title of a private site is not published.');
+    smokeAssert($negotiates('/s/amira/item/7') && !$negotiates('/s/icdl/item/13'), 'Negotiation stays on the private site.');
+    $connection->update('site', ['is_public' => 1], ['id' => 1]);
+
+    [$ids, $uris, $negotiates] = $installation(['default_site' => 1], 3);
+    smokeAssert($ids === $icdlIds && $uris->page(13, 'item') === $base . '/s/icdl/item/13', 'scope.site_id decides the records and their pages.');
+    smokeAssert($negotiates('/s/icdl/item/13') && !$negotiates('/s/amira/item/7'), 'scope.site_id decides which pages negotiate.');
+
+    [$ids, $uris, $negotiates] = $installation(['default_site' => 1], 0);
+    smokeAssert($ids === [...$amiraIds, ...$icdlIds] && $uris->siteSlug() === 'amira', 'site_id 0 publishes every site, with pages on the default one.');
+    smokeAssert($negotiates('/s/icdl/item/13') && $negotiates('/s/amira/item/7'), 'With site_id 0 every site negotiates.');
+
+    [$ids, $uris] = $installation(['default_site' => 99], null);
+    smokeAssert($ids === [] && $uris->siteSlug() === null, 'A default site that is gone publishes nothing.');
+    $sites = $connection->fetchAllAssociative('SELECT * FROM site');
+    $connection->executeStatement('DELETE FROM site');
+    [$ids] = $installation([], null);
+    smokeAssert($ids === [], 'Without any site nothing is published; got ' . json_encode($ids));
+    foreach ($sites as $site) {
+        $connection->insert('site', $site);
+    }
+
     $sharedEvents = new Laminas\EventManager\SharedEventManager();
     $module->attachListeners($sharedEvents);
     smokeAssert(count($sharedEvents->getListeners(['Omeka\Controller\Site\Item'], 'view.show.after')) === 1, 'Alternate-link listener not attached.');
@@ -947,6 +972,26 @@ try {
         'membershipChanged' => true,
     ]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     smokeAssert(str_contains($moved, 'records have joined or left the dataset'), 'The status panel must say when the published records changed.');
+    foreach (
+        [
+            [['siteId' => 1, 'siteSlug' => 'amira', 'sitePrivate' => false], ['site #1 (/s/amira)'], ['is private']],
+            [['siteId' => 1, 'siteSlug' => null, 'sitePrivate' => true], ['site #1.', 'site is private'], []],
+            [['siteId' => DatasetSite::NONE, 'siteSlug' => null, 'sitePrivate' => false], ['there is no site yet'], ['site #0', 'is private']],
+            [['siteId' => null, 'siteSlug' => 'amira', 'sitePrivate' => false], ['all public sites'], ['is private']],
+        ] as [$scope, $present, $absent]
+    ) {
+        $panel = html_entity_decode($renderer->render('dre-linked-data/admin/status', [
+            'summary' => $summary,
+            'membershipChanged' => false,
+            'scope' => $scope + ['excludedItemSetIds' => []],
+        ]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        foreach ($present as $text) {
+            smokeAssert(str_contains($panel, $text), "The scope line lacks: {$text}");
+        }
+        foreach ($absent as $text) {
+            smokeAssert(!str_contains($panel, $text), "The scope line must not say: {$text}");
+        }
+    }
 
     $render = (string) getenv('DRE_LD_RENDER_HTML');
     if ($render !== '') {

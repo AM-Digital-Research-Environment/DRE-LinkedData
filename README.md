@@ -102,7 +102,7 @@ resource. A resource that is missing or not public is a 404 on every route.
 
 Each document describes one resource, plus a few statements about the document itself
 (`foaf:primaryTopic`, `dcterms:modified`, `void:inDataset` and the licence, if one is set).
-The resource is `foaf:isPrimaryTopicOf` its record page on the default site
+The resource is `foaf:isPrimaryTopicOf` its record page on the dataset's site
 (`https://…/s/amira/item/44460`), and that page is `dcterms:modified` when the record last
 changed. Both statements are also in the dump, so each resource there carries its own
 modification date.
@@ -486,8 +486,9 @@ $this->dreLinkedData($resource);
 
 - **`uri`** is the persistent identifier: what citations, `cite-as` and the displayed
   "Permanent link" use.
-- **`page`** is the HTML record page on the default site (`/s/{slug}/item|item-set|media/{id}`),
+- **`page`** is the HTML record page on the dataset's site (`/s/{slug}/item|item-set|media/{id}`),
   absolute, on the configured base URI. The RDF states it as `foaf:isPrimaryTopicOf`.
+  `null` when there is no such site, or while it is private.
 - **`sameAs`** lists exactly the identity links the RDF states for the resource: the canonical
   `owl:sameAs` and `skos:exactMatch` targets of its allowlisted authority identifiers, and the
   `https://doi.org/…` IRI of each DOI, in value order, without duplicates. `[]` if none. It is
@@ -561,6 +562,13 @@ size, the named graphs of the N-Quads dump, the dataset keywords and DCAT-AP pro
 names, alternative labels, derived links and interval bounds of the projection —
 are in the `dre_linked_data` block of
 `config/module.config.php`, overridable key by key from Omeka's `config/local.config.php`.
+
+`scope.site_id` says whose records form the dataset. Left at `null`, it is Omeka's default site
+(Admin → Settings), so a new sub-site stays out until it is asked for; a site id names another
+site, and `0` publishes every site. Record pages, their content negotiation and the landing page
+follow the same site. Making that site private does not move the dataset elsewhere: its public
+records stay published, without links to pages nobody can open. When there is no such site,
+nothing is published.
 
 `scope.exclude_item_set_ids` withholds whole item sets that belong to
 another site of the instance: the sets, their items and those items' media are never

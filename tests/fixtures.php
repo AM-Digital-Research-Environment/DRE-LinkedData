@@ -177,7 +177,7 @@ function amiraProjector(?FakeSource $source = null): ResourceProjector
     );
 }
 
-/** The fixture URI scheme, with `amira` as the default site. */
+/** The fixture URI scheme, with `amira` as the dataset's site. */
 function fixtureUris(): UriScheme
 {
     return new UriScheme(FIXTURE_BASE, static fn (): ?string => 'amira');

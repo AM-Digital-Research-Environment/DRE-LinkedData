@@ -11,8 +11,8 @@ use DRELinkedData\Rdf\Iri;
  *
  *   {base}/resource/{id}           the thing (item, item set or media) — 303s
  *   {base}/resource/{id}.{ext}     the RDF document describing it
- *   {site}                         the default site's homepage (the dataset's foaf:homepage)
- *   {site}/item/{id}               its record page on the default site (also
+ *   {site}                         the dataset's site (its foaf:homepage)
+ *   {site}/item/{id}               its record page on that site (also
  *                                  item-set/{id}, media/{id}): foaf:isPrimaryTopicOf
  *   {base}/linked-data/void        the VoID/DCAT description (+ .ttl/.nt/.jsonld/.rdf)
  *   {base}/linked-data/void#dataset   the dataset itself
@@ -39,7 +39,7 @@ final class UriScheme
     private bool $slugResolved = false;
 
     /**
-     * @param (\Closure():?string)|null $siteSlug the default site's slug,
+     * @param (\Closure():?string)|null $siteSlug the dataset's site's slug,
      *        resolved on first use (a 404 never pays for the lookup); null
      *        when record pages are unknown
      * @param (\Closure(string):?string)|null $siteUrl a site's base URL as DRE
@@ -75,8 +75,8 @@ final class UriScheme
     }
 
     /**
-     * The record page of a resource of the given kind on the default site,
-     * or null when there is no site.
+     * The record page of a resource of the given kind on the dataset's site,
+     * or null when there is no site or visitors cannot open it.
      *
      * @param string $kind one of the ResourceDescription kinds
      */

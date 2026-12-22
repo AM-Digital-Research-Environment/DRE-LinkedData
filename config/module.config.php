@@ -29,7 +29,7 @@ return [
             Dataset\DatasetDescription::class => Service\Factory::class,
             Dataset\DatasetSummary::class => Service\Factory::class,
             Dataset\LandingPage::class => Service\Factory::class,
-            Service\DefaultSite::class => Service\Factory::class,
+            Service\DatasetSite::class => Service\Factory::class,
             Dump\ChangeTracker::class => Service\Factory::class,
             Projection\SameAs::class => Service\Factory::class,
             Settings\DatasetSettings::class => Service\Factory::class,
@@ -165,7 +165,8 @@ return [
             // item_site / site_item_set). Null resolves Omeka's default site
             // (AMIRA, site 1), so future sub-sites stay out by default. Set to
             // an explicit site id to pin another site, or 0 to publish across
-            // every site on the installation.
+            // every site on the installation. A private site keeps its place:
+            // its public records stay published, without links to its pages.
             'site_id' => null,
 
             // Item sets withheld as a secondary guard even if a record is also

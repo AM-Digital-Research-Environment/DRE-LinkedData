@@ -11,7 +11,7 @@ use DRELinkedData\Projection\UriScheme;
 use DRELinkedData\Rdf\ContentNegotiator;
 use DRELinkedData\Rdf\Format;
 use DRELinkedData\Rdf\RdfWriter;
-use DRELinkedData\Service\DefaultSite;
+use DRELinkedData\Service\DatasetSite;
 use DRELinkedData\Settings\DatasetSettings;
 use Laminas\Http\Response;
 use Laminas\Http\Response\Stream;
@@ -36,7 +36,7 @@ class DatasetController extends AbstractRdfController
         private readonly DumpStore $store,
         private readonly UriScheme $uris,
         private readonly RdfWriter $writer,
-        private readonly DefaultSite $site,
+        private readonly DatasetSite $site,
         private readonly LandingPage $landingPage,
         /** @var \Closure():DatasetSettings only the VoID needs them */
         private readonly \Closure $datasetSettings,

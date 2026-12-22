@@ -42,11 +42,11 @@ final class Factory implements FactoryInterface
             OmekaSource::class => new OmekaSource(
                 $container->get('Omeka\Connection'),
                 array_map('intval', (array) ($config['scope']['exclude_item_set_ids'] ?? [])),
-                self::scopedSiteId($container, (array) ($config['scope'] ?? []))
+                $container->get(DatasetSite::class)->scope()
             ),
             UriScheme::class => new UriScheme(
                 self::baseUri($container),
-                static fn (): ?string => $container->get(DefaultSite::class)->slug(),
+                static fn (): ?string => $container->get(DatasetSite::class)->slug(),
                 self::siteUrls($container)
             ),
             IdentityLinks::class => new IdentityLinks((array) ($config['projection']['identity_links'] ?? [])),
@@ -95,13 +95,17 @@ final class Factory implements FactoryInterface
                 $container->get(ChangeTracker::class),
                 $container->get(GraphMap::class)
             ),
-            // The editorial settings, named after the default site when no
+            // The editorial settings, named after the dataset's site when no
             // dataset title is set. Shared: built once per request.
             DatasetSettings::class => DatasetSettings::fromSettings(
                 $container->get('Omeka\Settings'),
-                $container->get(DefaultSite::class)->title()
+                $container->get(DatasetSite::class)->title()
             ),
-            DefaultSite::class => new DefaultSite($container->get('Omeka\ApiManager'), $container->get('Omeka\Settings')),
+            DatasetSite::class => new DatasetSite(
+                $container->get('Omeka\Connection'),
+                $container->get('Omeka\Settings'),
+                isset($config['scope']['site_id']) ? (int) $config['scope']['site_id'] : null
+            ),
             ResourceController::class => new ResourceController(
                 $container->get(ResourceProjector::class),
                 $container->get(UriScheme::class),
@@ -113,13 +117,13 @@ final class Factory implements FactoryInterface
                 $container->get(DumpStore::class),
                 $container->get(UriScheme::class),
                 $container->get(RdfWriter::class),
-                $container->get(DefaultSite::class),
+                $container->get(DatasetSite::class),
                 $container->get(LandingPage::class),
                 self::lazy($container, DatasetSettings::class)
             ),
             LandingPage::class => new LandingPage(
                 $container->get(OmekaSource::class),
-                $container->get(DefaultSite::class),
+                $container->get(DatasetSite::class),
                 $container->get(UriScheme::class)
             ),
             // The block layout is registered under its layout name.
@@ -139,22 +143,6 @@ final class Factory implements FactoryInterface
             ),
             default => throw new ServiceNotCreatedException(sprintf('%s cannot create %s.', self::class, $requestedName)),
         };
-    }
-
-    /**
-     * Site id for the dataset allowlist: explicit `scope.site_id` when set
-     * (0 disables site scoping), else Omeka's default site.
-     *
-     * @param array<string,mixed> $scope
-     */
-    public static function scopedSiteId(ContainerInterface $container, array $scope): ?int
-    {
-        if (array_key_exists('site_id', $scope) && $scope['site_id'] !== null) {
-            $id = (int) $scope['site_id'];
-            return $id > 0 ? $id : null;
-        }
-        $site = $container->get(DefaultSite::class)->get();
-        return $site !== null ? (int) $site->id() : null;
     }
 
     /** A service fetched on first call, for consumers that may not need it. */
