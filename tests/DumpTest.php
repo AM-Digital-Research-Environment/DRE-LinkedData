@@ -6,10 +6,13 @@ use DRELinkedData\Dump\DumpGenerator;
 use DRELinkedData\Dump\DumpState;
 use DRELinkedData\Dump\DumpStore;
 use DRELinkedData\Dump\GraphMap;
+use DRELinkedData\Dump\GzipLines;
 use DRELinkedData\Rdf\PrefixMap;
 use DRELinkedData\Rdf\Serializer\NTriplesSerializer;
 use DRELinkedData\Settings\DatasetSettings;
 use Omeka\Settings\Settings;
+
+require_once __DIR__ . '/fixtures/full-disk.php';
 
 function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 2): DumpGenerator
 {
@@ -99,6 +102,82 @@ test('a stopped run leaves the previous dump in place', function (): void {
         assertSameValue($first?->toArray(), $store->state()?->toArray());
         assertSameValue([], glob($dir . '/.*.part') ?: []);
         assertTrue(isset($logger->records['notice']), 'the stop is logged');
+    } finally {
+        removeDirectory($dir);
+    }
+});
+
+test('a run the disk cuts short fails and leaves the previous dump in place', function (): void {
+    foreach (['a reported short write' => true, 'a write lost without a word' => false] as $case => $reported) {
+        $dir = tempDirectory('dump-full-disk');
+        try {
+            $store = new DumpStore($dir);
+            $first = dumpGenerator($store, new MemoryLogger())->generate();
+            $before = [file_get_contents($store->dumpPath()), file_get_contents($store->nquadsPath())];
+
+            $error = null;
+            $GLOBALS['fullDiskWritten'] = 0;
+            $GLOBALS['fullDisk'] = ['bytes' => 5000, 'reported' => $reported];
+            try {
+                dumpGenerator($store, new MemoryLogger())->generate();
+            } catch (RuntimeException $exception) {
+                $error = $exception->getMessage();
+            } finally {
+                $GLOBALS['fullDisk'] = null;
+            }
+            assertTrue($GLOBALS['fullDiskWritten'] > 5000, 'the disk filled up during the run');
+            assertContainsText('is the disk full?', (string) $error, $case);
+            assertSameValue($before, [file_get_contents($store->dumpPath()), file_get_contents($store->nquadsPath())], $case);
+            assertSameValue($first?->toArray(), $store->state()?->toArray(), $case);
+            assertSameValue([], glob($dir . '/.*.part') ?: [], 'the partial files are removed');
+            assertTrue(dumpGenerator($store, new MemoryLogger())->generate() !== null, 'the lock is released');
+        } finally {
+            removeDirectory($dir);
+        }
+    }
+});
+
+test('a part file cut short after it was closed is not accepted', function (): void {
+    $dir = tempDirectory('dump-cut');
+    try {
+        $lines = str_repeat("<urn:a> <urn:p> \"one\" .\n", 500);
+        $whole = new GzipLines($dir . '/whole.gz');
+        $whole->write($lines);
+        $whole->finish();
+        assertSameValue($lines, gzdecode((string) file_get_contents($dir . '/whole.gz')));
+        $empty = new GzipLines($dir . '/empty.gz');
+        $empty->finish();
+
+        // In the data, and in the trailer, where the lines still decompress.
+        foreach ([20, 3] as $cut) {
+            $part = new GzipLines($dir . '/cut.gz');
+            $part->write($lines);
+            $part->close();
+            $bytes = (string) file_get_contents($dir . '/cut.gz');
+            file_put_contents($dir . '/cut.gz', substr($bytes, 0, -$cut));
+            $refused = false;
+            try {
+                $part->finish();
+            } catch (RuntimeException) {
+                $refused = true;
+            }
+            assertTrue($refused, "{$cut} bytes missing");
+        }
+    } finally {
+        removeDirectory($dir);
+    }
+});
+
+test('a run clears the part files a killed run left, and nothing else', function (): void {
+    $dir = tempDirectory('dump-leftovers');
+    try {
+        $store = new DumpStore($dir);
+        file_put_contents($store->partPath(), 'half a dump');
+        file_put_contents($dir . '/.state-0a1b2c.part', '{');
+        file_put_contents($dir . '/keep.part', 'not ours');
+        dumpGenerator($store, new MemoryLogger())->generate();
+        assertSameValue([], glob($dir . '/.*.part') ?: []);
+        assertTrue(is_file($dir . '/keep.part'), 'other files are left alone');
     } finally {
         removeDirectory($dir);
     }

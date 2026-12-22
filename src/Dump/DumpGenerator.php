@@ -57,23 +57,10 @@ final class DumpGenerator
         $started = microtime(true);
         $startedAt = gmdate('Y-m-d\TH:i:s\Z');
         $previous = $this->store->state();
-        $partPath = $this->store->partPath();
-        $gzip = gzopen($partPath, 'wb6');
-        if ($gzip === false) {
-            $this->store->unlock($lock);
-            throw new \RuntimeException('Unable to open ' . $partPath . ' for writing.');
-        }
-        $open = true;
         // The N-Quads twin needs graph names, hence both the map and the URIs.
         $quads = $this->graphs !== null && $this->uris !== null;
-        $nquadsPath = $quads ? $this->store->partPath() : null;
-        $nquads = $nquadsPath !== null ? gzopen($nquadsPath, 'wb6') : null;
-        if ($nquads === false) {
-            gzclose($gzip);
-            $this->store->discard($partPath);
-            $this->store->unlock($lock);
-            throw new \RuntimeException('Unable to open ' . $nquadsPath . ' for writing.');
-        }
+        $ntriples = null;
+        $nquads = null;
         /** @var array<string,Iri> $graphIris */
         $graphIris = [];
         /** @var array<string,array{triples:int,entities:int}> $graphCounts */
@@ -93,6 +80,12 @@ final class DumpGenerator
         $exampleSize = 0;
 
         try {
+            // A killed run (a restarted container, no memory left) cannot
+            // delete its part files; this one holds the lock, so none is in use.
+            $this->store->discardParts();
+            $ntriples = new GzipLines($this->store->partPath());
+            $nquads = $quads ? new GzipLines($this->store->partPath()) : null;
+
             $afterId = 0;
             while ($ids = $this->source->idsAfter($afterId, $this->batchSize)) {
                 if ($shouldStop !== null && $shouldStop()) {
@@ -133,12 +126,8 @@ final class DumpGenerator
                             }
                         }
                     }
-                    if ($chunk !== '' && gzwrite($gzip, $chunk) === false) {
-                        throw new \RuntimeException('Writing to ' . $partPath . ' failed.');
-                    }
-                    if ($nquads !== null && $quadChunk !== '' && gzwrite($nquads, $quadChunk) === false) {
-                        throw new \RuntimeException('Writing to ' . $nquadsPath . ' failed.');
-                    }
+                    $ntriples->write($chunk);
+                    $nquads?->write($quadChunk);
 
                     $triples += count($description->triples);
                     $resources[$description->kind]++;
@@ -154,11 +143,13 @@ final class DumpGenerator
                 }
             }
 
-            gzclose($gzip);
-            if ($nquads !== null) {
-                gzclose($nquads);
-            }
-            $open = false;
+            // Throws unless every statement reached the disk, so a truncated
+            // file never replaces the published dump.
+            $ntriples->finish();
+            $nquads?->finish();
+            $partPath = $ntriples->path();
+            $nquadsPath = $nquads?->path();
+
             // In the configured order, so the VoID lists them as the config does.
             $graphList = [];
             foreach ($quads ? array_keys($this->graphs->titles()) : [] as $key) {
@@ -214,15 +205,11 @@ final class DumpGenerator
             ));
             return $state;
         } finally {
-            if ($open) {
-                gzclose($gzip);
-                if ($nquads !== null) {
-                    gzclose($nquads);
+            foreach ([$ntriples, $nquads] as $part) {
+                if ($part !== null) {
+                    $part->close();
+                    $this->store->discard($part->path());
                 }
-            }
-            $this->store->discard($partPath);
-            if ($nquadsPath !== null) {
-                $this->store->discard($nquadsPath);
             }
             $this->store->unlock($lock);
         }

@@ -197,6 +197,16 @@ final class DumpStore
         }
     }
 
+    /** Remove part files an earlier run left behind. Only for the holder of the run lock. */
+    public function discardParts(): void
+    {
+        foreach (is_dir($this->directory) ? (scandir($this->directory) ?: []) : [] as $entry) {
+            if (preg_match('~^\.(?:dump|state)-[0-9a-f]+\.part$~', $entry) === 1) {
+                $this->discard($this->directory . '/' . $entry);
+            }
+        }
+    }
+
     /** Remove everything the module wrote (uninstall). */
     public function clear(): void
     {

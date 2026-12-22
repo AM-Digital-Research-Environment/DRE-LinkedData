@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 - **Omeka S 4.3.0 is tested, not only admitted.** `omeka_version_constraint` (`^4.2.1`) already let the module install on 4.3.0, but the smoke test refused to run on anything except 4.2.1. CI now runs the smoke test and PHPStan on both releases, and a unit test keeps the CI matrix, the smoke test's list and `module.ini` in step.
 
+### Fixed
+
+- **A dump cut short by a full disk is no longer published.** The generator only noticed a write that failed outright, and zlib reports a full disk as a short write, or not at all for the data it flushes on closing. The truncated file then replaced the good one, with a `state.json` that claimed every triple. Each write is now checked against its length, and both files are read back and compared with what was written before they are swapped in; a run that falls short fails and leaves the previous dump in place.
+- **Part files of a killed run are removed.** A run stopped by a container restart left its `.dump-*.part` files in `files/dre-linked-data/` for good. The next run clears them.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added

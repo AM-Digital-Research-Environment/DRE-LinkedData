@@ -292,7 +292,9 @@ reads its default graph as that union (Oxigraph's `--union-default-graph`, Fusek
 
 - **Batching.** Resources are read in id-ordered batches of 250, so memory stays flat.
 - **Atomic swap.** The file is written beside the old one and swapped in only when complete,
-  so downloads never see half a dump.
+  so downloads never see half a dump. "Complete" is checked: the finished file is read back
+  and must hold every statement written to it, so a run that a full disk cuts short fails
+  and leaves the previous dump in place.
 - **No overlap.** A lock stops two runs overlapping.
 - **Stopping.** "Attempt stop" in Admin → Jobs abandons a run and leaves the previous dump
   in place.
@@ -575,9 +577,9 @@ src/Rdf/                        IRI/literal/triple model, prefix map, content ne
                                 N-Triples / Turtle / JSON-LD / RDF/XML serialisers
 src/Projection/                 OmekaSource (visibility in SQL), ResourceProjector,
                                 IdentityLinks, SameAs, UriScheme
-src/Dump/                       DumpGenerator (streaming job core), DumpStore (files, lock, state),
-                                GraphMap (named graph of each record), ChangeTracker (is the dump
-                                out of date?)
+src/Dump/                       DumpGenerator (streaming job core), GzipLines (checked output),
+                                DumpStore (files, lock, state), GraphMap (named graph of each record),
+                                ChangeTracker (is the dump out of date?)
 src/Dataset/                    DatasetDescription (VoID/DCAT), DatasetSummary (view model)
 src/Controller/                 /resource/*, /linked-data/*, /.well-known/void
 src/Job/GenerateDump.php        the background job
