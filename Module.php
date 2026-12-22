@@ -30,6 +30,7 @@ namespace DRELinkedData;
 use DRELinkedData\Controller\AbstractRdfController;
 use DRELinkedData\Dataset\DatasetSummary;
 use DRELinkedData\Dump\ChangeTracker;
+use DRELinkedData\Dump\DumpGenerator;
 use DRELinkedData\Dump\DumpStore;
 use DRELinkedData\Projection\OmekaSource;
 use DRELinkedData\Projection\UriScheme;
@@ -61,6 +62,9 @@ class Module extends AbstractModule
 
     /** Set when the module answers a record page itself (the RDF 303). */
     private bool $answeredRecordPage = false;
+
+    /** @var array<int,bool> whether a record being saved was published before the save */
+    private array $wasPublished = [];
 
     /** @return array<string,mixed> */
     public function getConfig(): array
@@ -127,6 +131,9 @@ class Module extends AbstractModule
         ) {
             foreach (['api.create.post', 'api.update.post', 'api.delete.post'] as $apiEvent) {
                 $sharedEventManager->attach($adapter, $apiEvent, [$this, 'recordChange']);
+            }
+            foreach (['api.update.pre', 'api.delete.pre'] as $apiEvent) {
+                $sharedEventManager->attach($adapter, $apiEvent, [$this, 'noteBeforeChange']);
             }
         }
     }
@@ -296,9 +303,33 @@ class Module extends AbstractModule
     // ─── Dump staleness ─────────────────────────────────────────────────────
 
     /**
+     * Remembers whether a record was published before it is updated or
+     * deleted. Afterwards it is too late to ask: a record moved to another
+     * site, made private or deleted has already left the dataset, and the
+     * dump still holds it.
+     *
+     * @param EventInterface<object|string|null, array<string,mixed>|\ArrayAccess<string,mixed>|object> $event
+     */
+    public function noteBeforeChange(EventInterface $event): void
+    {
+        try {
+            $id = $event->getParam('request')?->getId();
+            if (is_numeric($id)) {
+                $this->wasPublished[(int) $id] = $this->getServiceLocator()->get(OmekaSource::class)->isVisible((int) $id);
+            }
+        } catch (\Throwable) {
+            // Unknown, so recordChange() counts the change.
+        }
+    }
+
+    /**
      * Counts a saved or deleted item, item set or media toward "the dump is
-     * out of date". A new private resource does not change the public graph
-     * and is not counted; an update or delete may have, and is.
+     * out of date", when the record is in the dataset now or was before the
+     * save. The visibility query decides, as it does for everything else that
+     * is published, so a private record, another site's or one in an excluded
+     * item set is not counted unless the save moved it in or out. When the
+     * answer is not known the change counts: a needless dump costs less than
+     * a withdrawn record left in one.
      *
      * @param EventInterface<object|string|null, array<string,mixed>|\ArrayAccess<string,mixed>|object> $event
      */
@@ -306,63 +337,23 @@ class Module extends AbstractModule
     {
         try {
             $request = $event->getParam('request');
-            $operation = $request !== null ? (string) $request->getOperation() : '';
             $entity = $event->getParam('response')?->getContent();
-            if ($operation === 'create' && is_object($entity) && method_exists($entity, 'isPublic') && !$entity->isPublic()) {
-                return;
+            $id = $request?->getId();
+            if (!is_numeric($id)) {
+                $id = is_object($entity) && method_exists($entity, 'getId') ? $entity->getId() : null;
             }
-            if (is_object($entity) && $this->isOffScopeEntity($entity)) {
-                return;
+            if ($id !== null) {
+                $id = (int) $id;
+                $before = $request?->getOperation() === 'create' ? false : $this->wasPublished[$id] ?? true;
+                unset($this->wasPublished[$id]);
+                if (!$before && !$this->getServiceLocator()->get(OmekaSource::class)->isVisible($id)) {
+                    return;
+                }
             }
             $this->getServiceLocator()->get(ChangeTracker::class)->record();
         } catch (\Throwable) {
             // Never let staleness tracking break a save.
         }
-    }
-
-    /**
-     * Whether a Doctrine entity saved by Omeka provably lies outside the
-     * dataset's site scope or inside an excluded item set, so saving it cannot
-     * change the published graph. Fail-closed (returns false) when ambiguous.
-     */
-    private function isOffScopeEntity(object $entity): bool
-    {
-        $source = $this->getServiceLocator()->get(OmekaSource::class);
-        $siteId = $source->siteId();
-        $excluded = $source->excludedItemSetIds();
-
-        if ($entity instanceof \Omeka\Entity\ItemSet) {
-            $id = $entity->getId();
-            if ($id !== null && in_array((int) $id, $excluded, true)) {
-                return true;
-            }
-            return false;
-        }
-
-        $item = $entity instanceof \Omeka\Entity\Media ? $entity->getItem() : $entity;
-        if (!$item instanceof \Omeka\Entity\Item) {
-            return false;
-        }
-
-        if ($excluded !== []) {
-            foreach ($item->getItemSets() as $set) {
-                if (in_array((int) $set->getId(), $excluded, true)) {
-                    return true;
-                }
-            }
-        }
-        if ($siteId !== null) {
-            $sites = $item->getSites();
-            if ($sites->count() > 0) {
-                foreach ($sites as $site) {
-                    if ((int) $site->getId() === $siteId) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-        }
-        return false;
     }
 
     // ─── Module configuration form ──────────────────────────────────────────
@@ -385,9 +376,11 @@ class Module extends AbstractModule
             $form->get(DatasetSettings::BASE_URI)->setAttribute('placeholder', $effectiveBase);
             $summary = $services->get(DatasetSummary::class)->build($services->get(DatasetSettings::class));
             $source = $services->get(OmekaSource::class);
+            $dump = $services->get(DumpStore::class)->state();
             $defaultSite = $services->get(Service\DefaultSite::class);
             $status = $renderer->partial('dre-linked-data/admin/status', [
                 'summary' => $summary,
+                'membershipChanged' => $dump !== null && $services->get(DumpGenerator::class)->membershipChanged($dump),
                 'baseUriWarnings' => self::baseUriWarnings((string) $settings->get(DatasetSettings::BASE_URI, ''), $effectiveBase),
                 'scope' => [
                     'siteId' => $source->siteId(),

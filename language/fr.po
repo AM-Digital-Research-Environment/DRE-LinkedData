@@ -114,6 +114,10 @@ msgstr "L’export complet n’est plus à jour (modifications : %1$s depuis le
 msgid "Dump is out of date (%1$s changes since %2$s). Tick \"Generate the dump now\" below, or run scripts/generate-dump.php."
 msgstr "L’export complet n’est plus à jour (modifications : %1$s depuis le %2$s). Cochez « Générer l’export complet maintenant » ci-dessous, ou exécutez scripts/generate-dump.php."
 
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dump is out of date: records have joined or left the dataset since it was taken. Tick \"Generate the dump now\" below, or run scripts/generate-dump.php."
+msgstr "L’export complet n’est plus à jour : des notices sont entrées dans le jeu de données ou en sont sorties depuis. Cochez « Générer l’export complet maintenant » ci-dessous, ou exécutez scripts/generate-dump.php."
+
 #: src/Form/ConfigForm.php
 msgid "Enter an absolute http(s) URI without a query or fragment."
 msgstr "Saisissez une URI http(s) absolue, sans requête ni fragment."

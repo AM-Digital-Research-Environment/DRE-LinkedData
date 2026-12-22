@@ -4,6 +4,7 @@
  *
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var array<string,mixed> $summary see DRELinkedData\Dataset\DatasetSummary::build()
+ * @var bool $membershipChanged other records are published now than when the dump was taken
  * @var string[] $baseUriWarnings untranslated, see DRELinkedData\Module::baseUriWarnings()
  * @var array{siteId:?int,siteTitle:string,siteSlug:?string,excludedItemSetIds:int[]}|null $scope
  */
@@ -14,6 +15,7 @@ $translate = $this->plugin('translate');
 $baseUriWarnings = $baseUriWarnings ?? [];
 $scope = $scope ?? null;
 $changes = $summary['changes'] ?? null;
+$membershipChanged = $membershipChanged ?? false;
 // Figures in the admin's locale, as the page block formats them.
 $locale = (string) $this->lang();
 $numberFormatter = class_exists(\NumberFormatter::class) ? new \NumberFormatter($locale ?: 'en', \NumberFormatter::DECIMAL) : null;
@@ -42,6 +44,8 @@ $number = static fn (int $value): string => $numberFormatter ? (string) $numberF
         $number((int) $changes['count']),
         $this->i18n()->dateFormat(new \DateTime((string) $changes['since']), 'medium', 'short')
     )); ?></li></ul>
+    <?php elseif ($membershipChanged): ?>
+    <ul class="messages"><li class="warning"><?php echo $escape($translate('Dump is out of date: records have joined or left the dataset since it was taken. Tick "Generate the dump now" below, or run scripts/generate-dump.php.')); ?></li></ul>
     <?php endif; ?>
     <?php else: ?>
     <p><?php echo $escape($translate('No dump has been generated yet. Tick "Generate the dump now" below and save.')); ?></p>

@@ -78,6 +78,7 @@ final class DumpGenerator
         $vocabularies = [];
         $example = null;
         $exampleSize = 0;
+        $membership = hash_init('sha256');
 
         try {
             // A killed run (a restarted container, no memory left) cannot
@@ -93,6 +94,7 @@ final class DumpGenerator
                     return null;
                 }
                 $afterId = (int) end($ids);
+                hash_update($membership, self::idLine($ids));
 
                 foreach ($this->projector->describe($ids) as $description) {
                     $chunk = '';
@@ -194,6 +196,7 @@ final class DumpGenerator
                     array_keys($classCounts),
                     array_values($classCounts)
                 ),
+                membership: hash_final($membership),
             );
             $this->store->publish($partPath, $state, $nquadsPath);
 
@@ -213,5 +216,35 @@ final class DumpGenerator
             }
             $this->store->unlock($lock);
         }
+    }
+
+    /**
+     * Whether other records are published now than when the dump was taken.
+     *
+     * The change tracker sees what goes through Omeka's API. Some writes do
+     * not: assigning a site's items from its admin page runs a job that
+     * writes to item_site directly, and changing the default site or the
+     * configured scope saves no record at all. So the ids themselves are
+     * compared. A dump that did not record them counts as changed.
+     */
+    public function membershipChanged(DumpState $state): bool
+    {
+        $hash = hash_init('sha256');
+        $afterId = 0;
+        while ($ids = $this->source->idsAfter($afterId, 5000)) {
+            $afterId = (int) end($ids);
+            hash_update($hash, self::idLine($ids));
+        }
+        return $state->membership !== hash_final($hash);
+    }
+
+    /**
+     * The same text for the same ids, however they are split into batches.
+     *
+     * @param int[] $ids
+     */
+    private static function idLine(array $ids): string
+    {
+        return implode("\n", $ids) . "\n";
     }
 }

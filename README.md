@@ -306,9 +306,17 @@ not: like DRE Search's index and DRE Visualizations' precompute, **regenerate af
 (through the admin, the API or the sync) is counted. The count goes into one setting
 (`dre_ld_changes`), written once per request or job however many resources it touched. The
 admin status panel and the page block then say *"Dump is out of date (N changes since …)"*
-until the next dump. A new private resource is not counted. Changes are compared with the
-time the dump *started*, so one made while a dump runs still counts. The count is
-approximate when several writers save at once; the date and the verdict are not.
+until the next dump. A save counts when the record is in the dataset after it or was before
+it, so a record that is withdrawn (made private, moved to another site, deleted) counts, and
+a private record or another site's does not. Changes are compared with the time the dump
+*started*, so one made while a dump runs still counts. The count is approximate when several
+writers save at once; the date and the verdict are not.
+
+Some writes reach the database without an event: Omeka's job that assigns a site's items, a
+new default site, a changed `scope`. For those, `state.json` keeps a fingerprint of the ids
+in the dump (`membership`), and the admin status panel and `--if-stale` compare it with the
+ids published now. The page block does not, since it would cost every visitor a pass over the
+ids.
 
 **From the command line or cron.** `scripts/generate-dump.php` bootstraps Omeka and runs the
 generator synchronously:
@@ -317,7 +325,8 @@ generator synchronously:
 # in the Docker image, as the web server's user
 su -s /bin/sh www-data -c 'php /var/www/html/modules/DRELinkedData/scripts/generate-dump.php'
 
-# only when something changed since the last dump (for a nightly cron)
+# only when something changed since the last dump, or other records are
+# published than it holds (for a nightly cron)
 php modules/DRELinkedData/scripts/generate-dump.php --if-stale --quiet
 
 # elsewhere

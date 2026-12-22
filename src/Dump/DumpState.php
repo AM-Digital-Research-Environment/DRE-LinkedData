@@ -16,7 +16,7 @@ namespace DRELinkedData\Dump;
 final class DumpState
 {
     /** Bumped when the file's shape changes. */
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     /**
      * @param string[] $vocabularies namespaces of the predicates and classes used
@@ -48,6 +48,8 @@ final class DumpState
         public readonly array $graphs = [],
         /** Resources per rdf:type, the VoID's class partitions; empty before 0.9.0. */
         public readonly array $classes = [],
+        /** Fingerprint of the ids in the dump ({@see DumpGenerator::membershipChanged()}); null in an older dump. */
+        public readonly ?string $membership = null,
     ) {
     }
 
@@ -105,6 +107,7 @@ final class DumpState
             $string('nquads_sha256'),
             $graphs,
             $classes,
+            $string('membership'),
         );
     }
 
@@ -130,6 +133,7 @@ final class DumpState
             'nquads_sha256' => $this->nquadsSha256,
             'graphs' => $this->graphs,
             'classes' => $this->classes,
+            'membership' => $this->membership,
         ];
     }
 

@@ -14,9 +14,9 @@ use Omeka\Settings\Settings;
 
 require_once __DIR__ . '/fixtures/full-disk.php';
 
-function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 2): DumpGenerator
+function dumpGenerator(DumpStore $store, MemoryLogger $logger, int $batchSize = 2, ?FakeSource $source = null): DumpGenerator
 {
-    $source = amiraSource();
+    $source ??= amiraSource();
     return new DumpGenerator(
         amiraProjector($source),
         $source,
@@ -178,6 +178,28 @@ test('a run clears the part files a killed run left, and nothing else', function
         dumpGenerator($store, new MemoryLogger())->generate();
         assertSameValue([], glob($dir . '/.*.part') ?: []);
         assertTrue(is_file($dir . '/keep.part'), 'other files are left alone');
+    } finally {
+        removeDirectory($dir);
+    }
+});
+
+test('a dump knows whether the same records are still published', function (): void {
+    $dir = tempDirectory('dump-membership');
+    try {
+        $store = new DumpStore($dir);
+        $source = amiraSource();
+        // Batches of two, where the check reads thousands at a time.
+        dumpGenerator($store, new MemoryLogger(), 2, $source)->generate();
+        $state = $store->state();
+        $generator = dumpGenerator($store, new MemoryLogger(), 250, $source);
+        assertTrue($state !== null && !$generator->membershipChanged($state), 'nothing moved');
+
+        array_pop($source->resourceRows);
+        assertTrue($generator->membershipChanged($state), 'a record left without an event');
+
+        $older = $state->toArray();
+        unset($older['membership']);
+        assertTrue(dumpGenerator($store, new MemoryLogger())->membershipChanged(DumpState::fromArray($older)), 'a dump without one is taken again');
     } finally {
         removeDirectory($dir);
     }

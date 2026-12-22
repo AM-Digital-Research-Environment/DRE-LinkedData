@@ -13,8 +13,9 @@ declare(strict_types=1);
  * Options:
  *   --omeka-path=PATH  the Omeka S root (default: three levels up, i.e. the
  *                      Omeka install this module sits in)
- *   --if-stale         do nothing when the dump exists and no item, item set
- *                      or media changed since it was taken
+ *   --if-stale         do nothing when the dump exists, no item, item set or
+ *                      media changed since it was taken, and the same
+ *                      records are published
  *   --quiet            print nothing on success
  *
  * Run it as the web server's user (www-data in the Docker image), so the
@@ -69,7 +70,11 @@ try {
 
     if (isset($options['if-stale'])) {
         $state = $services->get(DumpStore::class)->state();
-        if ($state !== null && $services->get(ChangeTracker::class)->pending($state) === null) {
+        if (
+            $state !== null
+            && $services->get(ChangeTracker::class)->pending($state) === null
+            && !$services->get(DumpGenerator::class)->membershipChanged($state)
+        ) {
             if (!$quiet) {
                 fwrite(STDOUT, "The dump is up to date; nothing to do.\n");
             }

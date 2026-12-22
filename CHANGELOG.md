@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
 
 - **A dump cut short by a full disk is no longer published.** The generator only noticed a write that failed outright, and zlib reports a full disk as a short write, or not at all for the data it flushes on closing. The truncated file then replaced the good one, with a `state.json` that claimed every triple. Each write is now checked against its length, and both files are read back and compared with what was written before they are swapped in; a run that falls short fails and leaves the previous dump in place.
 - **Part files of a killed run are removed.** A run stopped by a container restart left its `.dump-*.part` files in `files/dre-linked-data/` for good. The next run clears them.
+- **A withdrawn record no longer stays in the dump under `--if-stale`.** An item moved to another site was judged by where it had gone, so the move was not counted, the dump passed as current and kept the item. A save now counts when the record was in the dataset before it or is after it, and the visibility query decides both. An edit to a private record no longer counts.
+- **Changes that fire no event are noticed.** Omeka's job that assigns items to a site writes to the database directly, and a new default site or `scope` saves no record. `state.json` (version 5) now keeps a fingerprint of the ids in the dump (`membership`); `generate-dump.php --if-stale` and the admin status panel compare it with the ids published now. A dump taken by an earlier version has none, so the first `--if-stale` run after the upgrade writes a new one.
 
 ## [1.6.0] - 2026-12-22
 

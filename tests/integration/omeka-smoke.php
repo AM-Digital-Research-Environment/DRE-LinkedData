@@ -639,34 +639,75 @@ try {
     $module->attachListeners($sharedEvents);
     smokeAssert(count($sharedEvents->getListeners(['Omeka\Controller\Site\Item'], 'view.show.after')) === 1, 'Alternate-link listener not attached.');
     smokeAssert(count($sharedEvents->getListeners(['Omeka\Controller\Site\Item'], 'view.browse.after')) === 1, 'Item-set alternate-link listener not attached.');
-    smokeAssert(count($sharedEvents->getListeners(['Omeka\Api\Adapter\ItemAdapter'], 'api.update.post')) === 1, 'Change tracking not attached.');
+    foreach (['api.create.post', 'api.update.pre', 'api.update.post', 'api.delete.pre', 'api.delete.post'] as $apiEvent) {
+        smokeAssert(count($sharedEvents->getListeners(['Omeka\Api\Adapter\ItemAdapter'], $apiEvent)) === 1, "Change tracking not attached to {$apiEvent}.");
+    }
 
-    // Staleness: a public save is counted, a new private resource is not.
-    $apiEvent = static function (string $operation, bool $public): Laminas\EventManager\Event {
+    // Staleness: a save counts when the record is in the dataset after it or
+    // was before it. $write stands for what Omeka does between the events.
+    $save = static function (string $operation, int $id, ?callable $write = null) use ($module): void {
         $entity = new Omeka\Entity\Item();
-        $entity->setIsPublic($public);
-        return new Laminas\EventManager\Event('api.' . $operation . '.post', null, [
-            'request' => new Omeka\Api\Request($operation, 'items'),
+        (new ReflectionProperty(Omeka\Entity\Item::class, 'id'))->setValue($entity, $id);
+        $request = new Omeka\Api\Request($operation, 'items');
+        if ($operation !== 'create') {
+            $request->setId($id);
+            $module->noteBeforeChange(new Laminas\EventManager\Event('api.' . $operation . '.pre', null, ['request' => $request]));
+        }
+        if ($write !== null) {
+            $write();
+        }
+        $module->recordChange(new Laminas\EventManager\Event('api.' . $operation . '.post', null, [
+            'request' => $request,
             'response' => new Omeka\Api\Response($entity),
-        ]);
+        ]));
     };
-    $module->recordChange($apiEvent('create', false));
-    $module->recordChange($apiEvent('create', true));
-    $module->recordChange($apiEvent('update', false));
-    // An item assigned only to site 3 (icdl) must not mark AMIRA's dump stale.
-    $icdlEntity = new Omeka\Entity\Item();
-    $icdlEntity->setIsPublic(true);
-    $icdlSiteEntity = new Omeka\Entity\Site();
-    (new ReflectionProperty(Omeka\Entity\Site::class, 'id'))->setValue($icdlSiteEntity, 3);
-    $icdlEntity->getSites()->set(3, $icdlSiteEntity);
-    $module->recordChange(new Laminas\EventManager\Event('api.create.post', null, [
-        'request' => new Omeka\Api\Request('create', 'items'),
-        'response' => new Omeka\Api\Response($icdlEntity),
+    $tracker = $services->get(ChangeTracker::class);
+    $counted = static function () use ($tracker, $settings): int {
+        $before = $settings->get(DatasetSettings::CHANGES)['count'] ?? 0;
+        $tracker->flush();
+        return ($settings->get(DatasetSettings::CHANGES)['count'] ?? 0) - $before;
+    };
+    $moveTo = static fn (int $item, int $site): callable => static fn () => $connection->update('item_site', ['site_id' => $site], ['item_id' => $item]);
+    $setPublic = static fn (int $id, int $public): callable => static fn () => $connection->update('resource', ['is_public' => $public], ['id' => $id]);
+    foreach (
+        [
+            ['a new public item', 1, 'create', 7, null],
+            ['a new private item', 0, 'create', 2, null],
+            ['a new item of another site', 0, 'create', 13, null],
+            ['an edited public item', 1, 'update', 7, null],
+            ['an edited private item', 0, 'update', 2, null],
+            ['an edited item of another site', 0, 'update', 13, null],
+            ['an item moved to another site', 1, 'update', 7, $moveTo(7, 3)],
+            ['an item moved into the dataset\'s site', 1, 'update', 7, $moveTo(7, 1)],
+            ['an item made private', 1, 'update', 7, $setPublic(7, 0)],
+            ['an item made public', 1, 'update', 7, $setPublic(7, 1)],
+            ['a deleted item', 1, 'delete', 7, $setPublic(7, 0)],
+            ['a deleted item of another site', 0, 'delete', 13, $setPublic(13, 0)],
+        ] as [$what, $expected, $operation, $id, $write]
+    ) {
+        $save($operation, $id, $write);
+        smokeAssert($counted() === $expected, sprintf('%s must count %d change(s).', ucfirst($what), $expected));
+    }
+    $setPublic(7, 1)();
+    $setPublic(13, 1)();
+    // Without its pre event the earlier state is unknown, and the save counts.
+    $module->recordChange(new Laminas\EventManager\Event('api.update.post', null, [
+        'request' => (new Omeka\Api\Request('update', 'items'))->setId(2),
+        'response' => new Omeka\Api\Response(new Omeka\Entity\Item()),
     ]));
-    $services->get(ChangeTracker::class)->flush();
-    $changes = $settings->get(DatasetSettings::CHANGES);
-    smokeAssert(is_array($changes) && $changes['count'] === 2, 'Changes counted (off-site ICDL save skipped): ' . json_encode($changes));
-    smokeAssert($services->get(ChangeTracker::class)->pending($services->get(DumpStore::class)->state()) !== null, 'The dump must now be out of date.');
+    smokeAssert($counted() === 1, 'A save whose earlier state is unknown must count.');
+    $changeCount = (int) $settings->get(DatasetSettings::CHANGES)['count'];
+
+    // Omeka's UpdateSiteItems job writes to item_site itself and fires no
+    // event: the ids are compared with those in the dump.
+    $generator = $services->get(DumpGenerator::class);
+    $dumped = $services->get(DumpStore::class)->state();
+    smokeAssert(!$generator->membershipChanged($dumped), 'The published records are the ones in the dump.');
+    $moveTo(7, 3)();
+    smokeAssert($generator->membershipChanged($dumped), 'An item moved without an event must be noticed.');
+    $moveTo(7, 1)();
+    smokeAssert(!$generator->membershipChanged($dumped), 'Moving it back restores the dump\'s records.');
+    smokeAssert($tracker->pending($dumped) !== null, 'The dump must now be out of date.');
 
     smokeAssert(DRELinkedData\Module::baseUriWarnings('', 'http://localhost') !== [] && count(DRELinkedData\Module::baseUriWarnings('', 'http://localhost')) === 2, 'An empty, http base needs two warnings.');
     smokeAssert(count(DRELinkedData\Module::baseUriWarnings('http://data.example.test', 'http://data.example.test')) === 1, 'An http base needs a warning.');
@@ -860,7 +901,7 @@ try {
     smokeAssert(@$dom->loadHTML('<?xml encoding="utf-8"?>' . $html), 'The block template is not parseable HTML.');
     // escapeHtmlAttr() entity-encodes every URL character; compare decoded.
     $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    foreach (['class="dre-ld"', 'Download N-Triples', 'href="' . $base . '/linked-data/dump.nt.gz"', $base . '/resource/{id}', 'curl -L -H "Accept: text/turtle" ' . $base . '/resource/7', 'Wikidata', 'owl:sameAs', 'Dump is out of date (2 changes since', 'RDF/XML', 'How the data is modelled', 'dre:ResearchItem', 'dcterms:creator, dcterms:contributor', 'Download N-Quads', 'href="' . $base . '/linked-data/dump.nq.gz"'] as $expected) {
+    foreach (['class="dre-ld"', 'Download N-Triples', 'href="' . $base . '/linked-data/dump.nt.gz"', $base . '/resource/{id}', 'curl -L -H "Accept: text/turtle" ' . $base . '/resource/7', 'Wikidata', 'owl:sameAs', 'Dump is out of date (' . $changeCount . ' changes since', 'RDF/XML', 'How the data is modelled', 'dre:ResearchItem', 'dcterms:creator, dcterms:contributor', 'Download N-Quads', 'href="' . $base . '/linked-data/dump.nq.gz"'] as $expected) {
         smokeAssert(str_contains($text, $expected), "The block lacks: {$expected}");
     }
     smokeAssert(!str_contains($text, 'Query with SPARQL'), 'The SPARQL panel must stay hidden without an endpoint.');
@@ -898,9 +939,14 @@ try {
         'summary' => $summary,
         'baseUriWarnings' => DRELinkedData\Module::baseUriWarnings('', 'http://localhost'),
     ]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    foreach (['Dump is out of date (2 changes since', 'No base URI is set', 'The base URI uses http'] as $expected) {
+    foreach (['Dump is out of date (' . $changeCount . ' changes since', 'No base URI is set', 'The base URI uses http'] as $expected) {
         smokeAssert(str_contains($status, $expected), "The status panel lacks: {$expected}");
     }
+    $moved = html_entity_decode($renderer->render('dre-linked-data/admin/status', [
+        'summary' => ['changes' => null] + $summary,
+        'membershipChanged' => true,
+    ]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    smokeAssert(str_contains($moved, 'records have joined or left the dataset'), 'The status panel must say when the published records changed.');
 
     $render = (string) getenv('DRE_LD_RENDER_HTML');
     if ($render !== '') {

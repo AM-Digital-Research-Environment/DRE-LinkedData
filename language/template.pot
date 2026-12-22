@@ -117,6 +117,10 @@ msgstr ""
 msgid "Dump is out of date (%1$s changes since %2$s). Tick \"Generate the dump now\" below, or run scripts/generate-dump.php."
 msgstr ""
 
+#: view/dre-linked-data/admin/status.phtml
+msgid "Dump is out of date: records have joined or left the dataset since it was taken. Tick \"Generate the dump now\" below, or run scripts/generate-dump.php."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Enter an absolute http(s) URI without a query or fragment."
 msgstr ""
