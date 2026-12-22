@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 ### Added
 
 - **French.** The page block, its script's messages and the configuration form are translated (`language/fr.po`, compiled to `fr.mo`), using the terms of DRE-theme's glossary. The module now registers its catalogues with Omeka, which it never did. `composer i18n` compiles them, and `composer i18n:check` fails on a missing string, a lost placeholder, wrong French spacing or a stale `.mo`. The RDF, the dumps and the resource URIs are unchanged.
@@ -467,7 +469,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.2.0...v1.2.1
