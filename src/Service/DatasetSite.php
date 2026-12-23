@@ -26,6 +26,12 @@ final class DatasetSite
     /** The scope that no record is in: there is no site to publish. */
     public const NONE = 0;
 
+    /**
+     * The Internationalisation module's global setting: site slug => the slugs
+     * of its group, itself included.
+     */
+    private const GROUPS_SETTING = 'internationalisation_site_groups';
+
     private ?int $id = null;
     private bool $idResolved = false;
 
@@ -88,10 +94,37 @@ final class DatasetSite
         return $row !== null && !$row['is_public'];
     }
 
-    /** Whether pages under /s/{slug}/ show records of this dataset. */
+    /**
+     * Whether the record pages of the site `$slug` show records of this
+     * dataset: the dataset's own site, or a translation of it, a site the
+     * Internationalisation module groups with it. DRE-theme, DRE Search, DRE
+     * Visualizations and DRE SEO read the same setting the same way; no
+     * translation's slug is named in any of them.
+     */
     public function hasPagesAt(string $slug): bool
     {
-        return $this->coversEverySite() || $slug === ($this->row()['slug'] ?? null);
+        if ($this->coversEverySite()) {
+            return true;
+        }
+        $own = $this->row()['slug'] ?? null;
+        return $own !== null && ($slug === $own || in_array($slug, $this->translationsOf($own), true));
+    }
+
+    /**
+     * The slugs grouped with a site. A group is stored as a list of slugs or as
+     * an array keyed by them; anything else is no group.
+     *
+     * @return list<string>
+     */
+    private function translationsOf(string $slug): array
+    {
+        $groups = $this->settings->get(self::GROUPS_SETTING);
+        $group = is_array($groups) ? ($groups[$slug] ?? null) : null;
+        if (!is_array($group) || $group === []) {
+            return [];
+        }
+        $slugs = is_array(reset($group)) ? array_keys($group) : array_filter($group, 'is_scalar');
+        return array_values(array_map('strval', $slugs));
     }
 
     private function coversEverySite(): bool

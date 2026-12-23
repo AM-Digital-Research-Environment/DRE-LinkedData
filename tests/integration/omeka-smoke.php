@@ -650,6 +650,16 @@ try {
     smokeAssert($ids === [...$amiraIds, ...$icdlIds] && $uris->siteSlug() === 'amira', 'site_id 0 publishes every site, with pages on the default one.');
     smokeAssert($negotiates('/s/icdl/item/13') && $negotiates('/s/amira/item/7'), 'With site_id 0 every site negotiates.');
 
+    // A translation is a site of its own, grouped with the dataset's by the
+    // Internationalisation module, which stores a group either way.
+    foreach ([['amira', 'amira-fr'], ['amira' => ['x' => 1], 'amira-fr' => ['x' => 1]]] as $group) {
+        $groups = ['amira' => $group, 'amira-fr' => $group, 'icdl' => ['icdl', 'icdl-fr']];
+        [, $uris, $negotiates] = $installation(['default_site' => 1, 'internationalisation_site_groups' => $groups], null);
+        smokeAssert($negotiates('/s/amira-fr/item/7') && $negotiates('/s/amira/item/7'), 'A translation of the dataset\'s site negotiates too.');
+        smokeAssert(!$negotiates('/s/icdl/item/7') && !$negotiates('/s/icdl-fr/item/7'), 'Another group of sites does not.');
+        smokeAssert($uris->siteSlug() === 'amira', 'Record pages stay those of the dataset\'s own site.');
+    }
+
     [$ids, $uris] = $installation(['default_site' => 99], null);
     smokeAssert($ids === [] && $uris->siteSlug() === null, 'A default site that is gone publishes nothing.');
     $sites = $connection->fetchAllAssociative('SELECT * FROM site');

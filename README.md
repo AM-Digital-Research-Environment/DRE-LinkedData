@@ -566,7 +566,8 @@ are in the `dre_linked_data` block of
 `scope.site_id` says whose records form the dataset. Left at `null`, it is Omeka's default site
 (Admin → Settings), so a new sub-site stays out until it is asked for; a site id names another
 site, and `0` publishes every site. Record pages, their content negotiation and the landing page
-follow the same site. Making that site private does not move the dataset elsewhere: its public
+follow the same site. The record pages of its translations, the sites the Internationalisation
+module groups with it, negotiate as well, and lead to the same documents. Making that site private does not move the dataset elsewhere: its public
 records stay published, without links to pages nobody can open. When there is no such site,
 nothing is published.
 

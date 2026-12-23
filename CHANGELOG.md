@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Record pages of a translated site answer RDF clients too.** `Accept: text/turtle` on `/s/amira-fr/item/{id}` returned the HTML page, without `Vary: Accept`, although the page links to its RDF versions. A site that the Internationalisation module groups with the dataset's site now negotiates as that site does, with a 303 to the same document. The RDF itself does not change.
+
 ## [1.7.0] - 2026-12-22
 
 ### Changed
