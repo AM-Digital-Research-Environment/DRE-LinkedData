@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
 ### Fixed
 
 - **Record pages of a translated site answer RDF clients too.** `Accept: text/turtle` on `/s/amira-fr/item/{id}` returned the HTML page, without `Vary: Accept`, although the page links to its RDF versions. A site that the Internationalisation module groups with the dataset's site now negotiates as that site does, with a 303 to the same document. The RDF itself does not change.
@@ -498,7 +500,8 @@ All notable changes to this project are documented here. The format follows
 - Unit tests, an Omeka S 4.2.1 integration smoke test that parses every serialisation with
   EasyRdf and ml/json-ld, the DRE design-token lint, and CI and release workflows.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-LinkedData/compare/v1.4.0...v1.5.0
