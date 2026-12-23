@@ -192,8 +192,6 @@
     --entity-item-shared:    #2e6fe0;
     --entity-grouping:       #8c6a2b;
     --type-entity-term:      #d57912;
-    --ring-focus:            0 0 0 3px rgba(0, 122, 80, 0.32);
-    --glow-sm:               0 2px 6px -1px rgba(0, 122, 80, 0.24);
     --shadow-color:          rgba(42, 28, 16, 0.14);
     --shadow-color-strong:   rgba(42, 28, 16, 0.2);
     --shadow-color-subtle:   rgba(52, 37, 26, 0.07);
@@ -206,6 +204,8 @@
     --panel-border-color:    #dbd7d1;
     --panel-border:          1px solid #dbd7d1;
     --panel-shadow:          0 1px 3px 0  rgba(42, 28, 16, 0.14), 0 1px 2px -1px rgba(52, 37, 26, 0.07);
+    --ring-focus:            0 0 0 3px rgba(0, 122, 80, 0.32);
+    --glow-sm:               0 2px 6px -1px rgba(0, 122, 80, 0.24);
   }
 
   /* Dark, by system preference unless the visitor explicitly chose light. */
@@ -284,8 +284,6 @@
       --entity-item-shared:    #6ba0f2;
       --entity-grouping:       #cba45e;
       --type-entity-term:      #ec9a4d;
-      --ring-focus:            0 0 0 3px rgba(77, 166, 123, 0.38);
-      --glow-sm:               0 2px 6px -1px rgba(77, 166, 123, 0.24);
       --shadow-color:          rgba(0, 0, 0, 0.22);
       --shadow-color-strong:   rgba(0, 0, 0, 0.3);
       --shadow-color-subtle:   rgba(0, 0, 0, 0.14);
@@ -298,14 +296,16 @@
       --panel-border-color:    #2c3531;
       --panel-border:          1px solid #2c3531;
       --panel-shadow:          0 2px 6px -1px rgba(0, 0, 0, 0.22), 0 2px 4px -2px rgba(0, 0, 0, 0.14);
+      --ring-focus:            0 0 0 3px rgba(77, 166, 123, 0.38);
+      --glow-sm:               0 2px 6px -1px rgba(77, 166, 123, 0.24);
     }
   }
 
   /* Dark, by the theme toggle, which writes [data-theme] on both <html> and
      <body>; it must beat a system preference already applied to :root. On
      <html> only: <body> inherits it. A value declared on <body> would beat
-     the one <body> inherits from the live theme's :root, layer or not, and
-     the theme declares some tokens (--ring-focus, --glow-sm) on :root alone. */
+     the one <body> inherits from the live theme's :root, layer or not, for
+     any token the theme declares on :root alone. */
   :root[data-theme="dark"] {
     --primary:               #4da67b;
     --primary-hover:         #6ab38e;
@@ -380,8 +380,6 @@
     --entity-item-shared:    #6ba0f2;
     --entity-grouping:       #cba45e;
     --type-entity-term:      #ec9a4d;
-    --ring-focus:            0 0 0 3px rgba(77, 166, 123, 0.38);
-    --glow-sm:               0 2px 6px -1px rgba(77, 166, 123, 0.24);
     --shadow-color:          rgba(0, 0, 0, 0.22);
     --shadow-color-strong:   rgba(0, 0, 0, 0.3);
     --shadow-color-subtle:   rgba(0, 0, 0, 0.14);
@@ -394,6 +392,8 @@
     --panel-border-color:    #2c3531;
     --panel-border:          1px solid #2c3531;
     --panel-shadow:          0 2px 6px -1px rgba(0, 0, 0, 0.22), 0 2px 4px -2px rgba(0, 0, 0, 0.14);
+    --ring-focus:            0 0 0 3px rgba(77, 166, 123, 0.38);
+    --glow-sm:               0 2px 6px -1px rgba(77, 166, 123, 0.24);
   }
 
   :root[data-theme="light"] {
@@ -470,8 +470,6 @@
     --entity-item-shared:    #2e6fe0;
     --entity-grouping:       #8c6a2b;
     --type-entity-term:      #d57912;
-    --ring-focus:            0 0 0 3px rgba(0, 122, 80, 0.32);
-    --glow-sm:               0 2px 6px -1px rgba(0, 122, 80, 0.24);
     --shadow-color:          rgba(42, 28, 16, 0.14);
     --shadow-color-strong:   rgba(42, 28, 16, 0.2);
     --shadow-color-subtle:   rgba(52, 37, 26, 0.07);
@@ -484,5 +482,7 @@
     --panel-border-color:    #dbd7d1;
     --panel-border:          1px solid #dbd7d1;
     --panel-shadow:          0 1px 3px 0  rgba(42, 28, 16, 0.14), 0 1px 2px -1px rgba(52, 37, 26, 0.07);
+    --ring-focus:            0 0 0 3px rgba(0, 122, 80, 0.32);
+    --glow-sm:               0 2px 6px -1px rgba(0, 122, 80, 0.24);
   }
 }
